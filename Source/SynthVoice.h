@@ -43,11 +43,10 @@ public:
         adsr.noteOn();
 
         // Le fasi sono preallocate in prepareToPlay: resize non rialloca.
+        // Manteniamo la continuita' di fase per evitare click su retrigger.
         const size_t unison = static_cast<size_t> (juce::jmax (1, unisonCount));
-        unisonPhase1.resize (unison);
-        unisonPhase2.resize (unison);
-        std::fill (unisonPhase1.begin(), unisonPhase1.end(), 0.0);
-        std::fill (unisonPhase2.begin(), unisonPhase2.end(), 0.0);
+        unisonPhase1.resize (unison, 0.0);
+        unisonPhase2.resize (unison, 0.0);
     }
 
     void stopNote (float, bool allowTailOff) override
@@ -136,8 +135,8 @@ public:
                 const double dp2 = (2.0 * juce::MathConstants<double>::pi * freqMod) / currentSampleRate;
                 const double dpNorm2 = dp2 / (2.0 * juce::MathConstants<double>::pi);
 
-                const float s1 = oscSampleBandLimited (unisonPhase1[u], osc1Wave, dpNorm1) * osc1L;
-                const float s2 = oscSampleBandLimited (unisonPhase2[u], osc2Wave, dpNorm2) * osc2L;
+                const float s1 = oscSampleBandLimited (unisonPhase1[u], osc1Wave, dpNorm1, unisonPhase2[u]) * osc1L;
+                const float s2 = oscSampleBandLimited (unisonPhase2[u], osc2Wave, dpNorm2, unisonPhase1[u]) * osc2L;
                 sum += (s1 + s2) * 0.5f;
 
                 advancePhase (unisonPhase1[u], dp1);
@@ -173,7 +172,7 @@ public:
     }
 
 private:
-    static float oscSampleBandLimited (double phase, int wave, double dpNorm)
+    static float oscSampleBandLimited (double phase, int wave, double dpNorm, double modPhase)
     {
         const auto twoPi = 2.0 * juce::MathConstants<double>::pi;
         const double t = phase / twoPi;
@@ -201,8 +200,17 @@ private:
                 return v;
             }
 
-            case 3:
-                return static_cast<float> (2.0 * std::abs (2.0 * t - 1.0) - 1.0);
+            case 3: // Triangle (band-limited additive)
+            {
+                double value = 0.0;
+                const int maxHarmonic = juce::jmax (1, static_cast<int> (0.45 / juce::jmax (dpNorm, 1.0e-12)));
+                for (int k = 1; k <= maxHarmonic; k += 2)
+                {
+                    const double sign = (((k - 1) / 2) % 2 == 0) ? 1.0 : -1.0;
+                    value += sign * std::sin (static_cast<double> (k) * phase) / (static_cast<double> (k) * k);
+                }
+                return static_cast<float> (value * (8.0 / (juce::MathConstants<double>::pi * juce::MathConstants<double>::pi)));
+            }
 
             case 4: // Pulse 25% (band-limited)
             {
@@ -214,13 +222,29 @@ private:
                 return v;
             }
 
-            case 5: // FM (phase modulation)
-                return static_cast<float> (std::sin (phase + 2.0 * std::sin (phase)));
+            case 5: // FM (phase modulation) modulata dall'altro oscillatore, indice ridotto in alto
+            {
+                const double nyquistRatio = 0.45 / juce::jmax (dpNorm, 1.0e-12);
+                const double fmIndex = juce::jmin (2.0, nyquistRatio * 0.12);
+                return static_cast<float> (std::sin (phase + fmIndex * std::sin (modPhase)));
+            }
 
-            case 6: // Organ (somma di armoniche)
-                return static_cast<float> (std::sin (phase)
-                                         + 0.5  * std::sin (2.0 * phase)
-                                         + 0.25 * std::sin (3.0 * phase));
+            case 6: // Organ (somma di armoniche limitata alla banda)
+            {
+                double value = std::sin (phase);
+                double norm = 1.0;
+                if (dpNorm * 2.0 < 0.45)
+                {
+                    value += 0.5 * std::sin (2.0 * phase);
+                    norm += 0.5;
+                }
+                if (dpNorm * 3.0 < 0.45)
+                {
+                    value += 0.25 * std::sin (3.0 * phase);
+                    norm += 0.25;
+                }
+                return static_cast<float> (value / norm);
+            }
 
             default:
                 return static_cast<float> (std::sin (phase));

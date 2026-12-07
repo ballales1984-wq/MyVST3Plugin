@@ -24,9 +24,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout MyVST3PluginAudioProcessor::
     using APC = juce::AudioParameterChoice;
     auto id = [] (const char* s) { return juce::ParameterID (s, 1); };
 
-    // Forme d'onda disponibili per entrambi gli oscillatori.
+    // Waveforms available for both oscillators.
     juce::StringArray waves { "Sine", "Square", "Saw", "Triangle", "Pulse", "FM", "Organ" };
-    // Destinazioni modulabili dal LFO.
+    // Destinations modulatable by the LFO.
     juce::StringArray lfoTargets { "Pitch", "Filter", "Amp" };
 
     // --- Oscillatori ---
@@ -90,7 +90,7 @@ void MyVST3PluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPe
     limiterEnvelope = 0.0f;
     limiterGain = 1.0f;
     synth.setCurrentPlaybackSampleRate (sampleRate);
-    // Ogni voce riceve sample rate e numero di canali d'uscita.
+    // Each voice receives the sample rate and output channel count.
     for (int i = 0; i < synth.getNumVoices(); ++i)
         if (auto* v = dynamic_cast<SynthVoice*> (synth.getVoice (i)))
             v->prepareToPlay (sampleRate, samplesPerBlock, getTotalNumOutputChannels());
@@ -103,7 +103,7 @@ void MyVST3PluginAudioProcessor::releaseResources()
     reverb.reset();
 }
 
-// Supporto bus: solo mono o stereo.
+// Bus support: mono or stereo only.
 bool MyVST3PluginAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
     if (layouts.getMainOutputChannelSet() != juce::AudioChannelSet::mono()
@@ -124,6 +124,7 @@ void MyVST3PluginAudioProcessor::EqBand::prepare (double sampleRate)
 
     filter.prepare (spec);
     filter.reset();
+    filter.coefficients = new juce::dsp::IIR::Coefficients<float> (1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
     appliedGainDb = 1.0e9f;
     appliedFs = 0.0;
 }
@@ -149,9 +150,10 @@ void MyVST3PluginAudioProcessor::EqBand::setLowShelf (double sampleRate, float f
     const double a1 = -2 * ((A - 1) + (A + 1) * cosW0);
     const double a2 = (A + 1) + (A - 1) * cosW0 - 2 * sqrtA * alpha;
 
-    filter.coefficients = new juce::dsp::IIR::Coefficients<float> (
-        static_cast<float>(b0), static_cast<float>(b1), static_cast<float>(b2),
-        static_cast<float>(a0), static_cast<float>(a1), static_cast<float>(a2));
+    if (filter.coefficients != nullptr)
+        *filter.coefficients = juce::dsp::IIR::Coefficients<float> (
+            static_cast<float> (b0), static_cast<float> (b1), static_cast<float> (b2),
+            static_cast<float> (a0), static_cast<float> (a1), static_cast<float> (a2));
 }
 
 void MyVST3PluginAudioProcessor::EqBand::setPeak (double sampleRate, float freq, float gainDb, float q)
@@ -173,9 +175,10 @@ void MyVST3PluginAudioProcessor::EqBand::setPeak (double sampleRate, float freq,
     const double a1 = -2 * cosW0;
     const double a2 = 1 - alpha / A;
 
-    filter.coefficients = new juce::dsp::IIR::Coefficients<float> (
-        static_cast<float>(b0), static_cast<float>(b1), static_cast<float>(b2),
-        static_cast<float>(a0), static_cast<float>(a1), static_cast<float>(a2));
+    if (filter.coefficients != nullptr)
+        *filter.coefficients = juce::dsp::IIR::Coefficients<float> (
+            static_cast<float> (b0), static_cast<float> (b1), static_cast<float> (b2),
+            static_cast<float> (a0), static_cast<float> (a1), static_cast<float> (a2));
 }
 
 void MyVST3PluginAudioProcessor::EqBand::setHighShelf (double sampleRate, float freq, float gainDb)
@@ -199,9 +202,10 @@ void MyVST3PluginAudioProcessor::EqBand::setHighShelf (double sampleRate, float 
     const double a1 = 2 * ((A - 1) - (A + 1) * cosW0);
     const double a2 = (A + 1) - (A - 1) * cosW0 - 2 * sqrtA * alpha;
 
-    filter.coefficients = new juce::dsp::IIR::Coefficients<float> (
-        static_cast<float>(b0), static_cast<float>(b1), static_cast<float>(b2),
-        static_cast<float>(a0), static_cast<float>(a1), static_cast<float>(a2));
+    if (filter.coefficients != nullptr)
+        *filter.coefficients = juce::dsp::IIR::Coefficients<float> (
+            static_cast<float> (b0), static_cast<float> (b1), static_cast<float> (b2),
+            static_cast<float> (a0), static_cast<float> (a1), static_cast<float> (a2));
 }
 
 // =============================================================================
@@ -387,8 +391,8 @@ void MyVST3PluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     keyboardState.processNextMidiBuffer (midiMessages, 0, buffer.getNumSamples(), true);
     synth.renderNextBlock (buffer, midiMessages, 0, buffer.getNumSamples());
 
-    // Compensazione di guadagno: con piu' note attive il livello va ridotto
-    // (1/sqrt(n)) per evitare la saturazione sugli accordi.
+    // Gain compensation: with more active notes the level is reduced
+    // (1/sqrt(n)) to avoid saturation on chords.
     int activeVoices = 0;
     for (int i = 0; i < synth.getNumVoices(); ++i)
         if (auto* v = synth.getVoice (i); v != nullptr && v->isVoiceActive())
@@ -431,7 +435,7 @@ const juce::String MyVST3PluginAudioProcessor::getProgramName (int) { return {};
 void MyVST3PluginAudioProcessor::changeProgramName (int, const juce::String&) {}
 
 //==============================================================================
-// Serializzazione: i parametri vengono salvati come XML dentro il preset.
+// Serialization: parameters are stored as XML inside the host preset.
 void MyVST3PluginAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     if (auto xml = parameters.copyState().createXml())
@@ -446,7 +450,7 @@ void MyVST3PluginAudioProcessor::setStateInformation (const void* data, int size
 }
 
 //==============================================================================
-// Entry point richiesto dal framework JUCE per istanziare il plugin.
+// Entry point required by the JUCE framework to instantiate the plugin.
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
     return new MyVST3PluginAudioProcessor();
