@@ -2,22 +2,22 @@
 
 #include <JuceHeader.h>
 
-/** Preset salvato su disco: numero progressivo, nome e file XML. */
+/** Preset saved on disk: sequential number, name, and XML file. */
 struct PresetEntry
 {
     int number = 0;
     juce::String name;
     juce::File file;
 
-    /** Etichetta mostrata nella combo: "001 - Bass". */
+    /** Label shown in the combo box: "001 - Bass". */
     juce::String getLabel() const
     {
         return juce::String (number).paddedLeft ('0', 3) + "  -  " + name;
     }
 };
 
-/** Gestore dei preset utente: cartella su disco, numerazione progressiva,
- *  salvataggio con nome, rinomina e cancellazione. */
+/** User preset manager: on-disk folder, sequential numbering,
+ *  save with name, rename, and deletion. */
 class PresetManager
 {
 public:
@@ -25,30 +25,30 @@ public:
 
     const juce::File& getDirectory() const { return dir; }
 
-    /** Rilegge i preset presenti nella cartella. */
+    /** Re-reads presets present in the folder. */
     void scan();
 
     int getNumPresets() const { return static_cast<int> (presets.size()); }
     const PresetEntry* getPreset (int index) const;
     int getIndexForNumber (int number) const;
 
-    /** Numero da assegnare al prossimo salvataggio (max + 1). */
+    /** Number to assign to the next save (max + 1). */
     int getNextNumber() const;
 
-    /** Nome file canonico di un preset. */
+    /** Canonical file name for a preset. */
     juce::File fileForNumber (int number, const juce::String& name) const;
-    /** Rimuove i caratteri non validi per un nome file. */
+    /** Removes characters not valid in a file name. */
     static juce::String makeSafeName (const juce::String& name);
 
-    /** Salva (o sovrascrive) il preset numero "number". */
+    /** Saves (or overwrites) preset number "number". */
     bool savePreset (int number, const juce::String& name, const juce::XmlElement& state);
-    /** Salva un nuovo preset e restituisce il numero assegnato (0 se errore). */
+    /** Saves a new preset and returns the assigned number (0 on error). */
     int saveNewPreset (const juce::String& name, const juce::XmlElement& state);
-    /** Rinomina il preset, mantenendo il numero. */
+    /** Renames the preset while keeping its number. */
     bool renamePreset (int number, const juce::String& newName);
-    /** Elimina il preset. */
+    /** Deletes the preset. */
     bool deletePreset (int number);
-    /** Carica lo stato (elemento "STATE") del preset. */
+    /** Loads the preset state ("STATE" element). */
     std::unique_ptr<juce::XmlElement> loadPreset (int number) const;
 
 private:

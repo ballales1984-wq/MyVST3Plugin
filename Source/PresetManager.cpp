@@ -3,7 +3,7 @@
 //==============================================================================
 PresetManager::PresetManager()
 {
-    // I preset stanno nella cartella utente: %APPDATA%\MyVST3Plugin\Presets
+    // Presets are stored in the user folder: %APPDATA%\MyVST3Plugin\Presets
     dir = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
               .getChildFile ("MyVST3Plugin")
               .getChildFile ("Presets");
@@ -17,7 +17,7 @@ juce::String PresetManager::makeSafeName (const juce::String& name)
 {
     auto cleaned = name.trim();
 
-    // Caratteri non ammessi nei nomi file di Windows.
+    // Characters not allowed in Windows file names.
     for (auto c : cleaned)
         if (juce::String (c).containsAnyOf ("<>:\"/\\|?*"))
             cleaned = cleaned.replace (juce::String (c), "_");
@@ -55,7 +55,7 @@ void PresetManager::scan()
             entry.number = xml->getIntAttribute ("number", 0);
             entry.name = xml->getStringAttribute ("name", file.getFileNameWithoutExtension());
 
-            // Se manca il numero lo si ricava dal nome del file (001_Nome).
+            // If the number is missing, derive it from the file name (001_Name).
             if (entry.number <= 0)
                 entry.number = file.getFileNameWithoutExtension().getIntValue();
 
@@ -108,7 +108,7 @@ bool PresetManager::savePreset (int number, const juce::String& name, const juce
 
     const auto newFile = fileForNumber (number, name);
 
-    // Rimuove eventuali vecchi file con lo stesso numero ma nome diverso.
+    // Remove any old files with the same number but a different name.
     for (const auto& p : presets)
         if (p.number == number && p.file != newFile && p.file.exists())
             p.file.deleteFile();
@@ -145,7 +145,7 @@ bool PresetManager::renamePreset (int number, const juce::String& newName)
 
     auto entry = presets[static_cast<size_t> (index)];
 
-    // Lo stato viene copiato dal file esistente.
+    // Copy the state from the existing file.
     std::unique_ptr<juce::XmlElement> state;
 
     if (auto xml = juce::XmlDocument::parse (entry.file))

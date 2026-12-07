@@ -2,6 +2,7 @@ build/
 build_nmake/
 build_vs/
 build_kilo/
+bin/
 *.exe
 *.vst3
 .kilo/

@@ -6,11 +6,11 @@
 #include <JuceHeader.h>
 #include <unordered_map>
 
-/** Interfaccia grafica: controlli rotativi, selettori di forma d'onda,
- *  selettore del target del LFO, tastiera MIDI a video (disegnata
- *  dall'editor) e tastiera del PC.
- *  Usa SynthLookAndFeel per un aspetto moderno e professionale.
- *  Include sezioni per EQ, Delay e Riverbero. */
+/** Graphical interface: rotary controls, waveform selectors,
+ *  LFO target selector, on-screen MIDI keyboard (drawn by the
+ *  editor), and computer keyboard input.
+ *  Uses SynthLookAndFeel for a modern, professional appearance.
+ *  Includes sections for EQ, Delay, and Reverb. */
 class MyVST3PluginAudioProcessorEditor : public juce::AudioProcessorEditor,
                                          private juce::Timer
 {
@@ -20,33 +20,33 @@ public:
 
     void paint (juce::Graphics&) override;
     void resized() override;
-    /** Quando la finestra diventa visibile riprende il focus da tastiera. */
+    /** When the window becomes visible, it regains keyboard focus. */
     void visibilityChanged() override;
 
-    // Mouse sulla tastiera disegnata
+    // Mouse interaction on the drawn keyboard
     void mouseDown (const juce::MouseEvent&) override;
     void mouseDrag (const juce::MouseEvent&) override;
     void mouseUp (const juce::MouseEvent&) override;
 
 private:
-    // Tastiera del computer: la mappa QWERTY viene letta a intervalli regolari.
+    // Computer keyboard: the QWERTY mapping is read at regular intervals.
     void timerCallback() override;
-    /** Rilascia tutte le note suonate dalla tastiera del PC. */
+    /** Releases all notes played via the computer keyboard. */
     void releaseComputerKeys();
 
-    // Tastiera a video disegnata dall'editor
+    // On-screen keyboard drawn by the editor
     void drawKeyboard (juce::Graphics& g, juce::Rectangle<float> area);
     int noteAtPosition (float x, float y) const;
     void noteOnFromMouse (int note);
     void noteOffFromMouse (int note);
     int mouseNote = -1;
-    // Nota MIDI realmente inviata (mouse + shift di ottava).
+    // Actual MIDI note sent (mouse note + octave shift).
     int mouseNotePlaying = -1;
 
     MyVST3PluginAudioProcessor& audioProcessor;
     SynthLookAndFeel synthLnf;
 
-    // Etichette di sezione
+    // Section labels
     juce::Label titleLabel;
     juce::Label oscSectionLabel;
     juce::Label envSectionLabel;
@@ -58,54 +58,54 @@ private:
     juce::Label osc1WaveLabel;
     juce::Label osc2WaveLabel;
 
-    // Selettori di forma d'onda e destinazione del LFO.
+    // Waveform selectors and LFO destination selector.
     juce::ComboBox osc1Wave, osc2Wave, lfoTarget;
     juce::Slider osc1Level, osc2Level, osc2Detune;
-    // Unisono: numero di voci e loro spaziatura in cent.
+    // Unison: voice count and spread in cents.
     juce::Slider unisonCount, unisonDetune;
-    // Inviluppo ADSR.
+    // ADSR envelope.
     juce::Slider attack, decay, sustain, release;
-    // Filtro e LFO.
+    // Filter and LFO.
     juce::Slider cutoff, resonance, filterEnv;
     juce::Slider lfoRate, lfoDepth, gain;
 
-    // EQ 3 bande
+    // 3-band EQ
     juce::Slider eqLow, eqMid, eqHigh;
     // Delay
     juce::Slider delayTime, delayFeedback, delayMix;
-    // Riverbero
+    // Reverb
     juce::Slider reverbSize, reverbDamping, reverbMix;
 
-    // Attachment che collegano i controlli ai parametri del processore.
+    // Attachments connecting controls to processor parameters.
     using SliderAtt = juce::AudioProcessorValueTreeState::SliderAttachment;
     using ComboAtt = juce::AudioProcessorValueTreeState::ComboBoxAttachment;
 
     std::vector<std::unique_ptr<SliderAtt>> sliderAtts;
     std::vector<std::unique_ptr<ComboAtt>> comboAtts;
 
-    // Etichette con il nome del parametro, posizionate sopra ogni knob.
+    // Parameter name labels positioned above each knob.
     std::vector<std::unique_ptr<juce::Label>> knobLabels;
     std::unordered_map<juce::Component*, juce::Label*> knobLabelFor;
 
-    /** Crea uno slider rotativo con etichetta e lo connette al parametro. */
+    /** Creates a rotary slider with a label and connects it to the parameter. */
     void setupSlider (juce::Slider& s, const juce::String& name, const char* paramId);
-    /** Popola una combo box e la connette al parametro. */
+    /** Populates a combo box and connects it to the parameter. */
     void setupCombo (juce::ComboBox& c, const juce::StringArray& items, const char* paramId);
-    /** Crea una label di sezione con stile. */
+    /** Creates a styled section label. */
     void setupSectionLabel (juce::Label& label, const juce::String& text, const juce::Colour& colour);
 
-    // --- Gestione preset ---
-    /** Ricarica la lista dei preset nella combo box. */
+    // --- Preset management ---
+    /** Reloads the preset list in the combo box. */
     void refreshPresetBox();
-    /** Applica il preset selezionato. */
+    /** Applies the selected preset. */
     void loadPreset (int number);
-    /** Salva i parametri correnti (nuovo preset o sovrascrittura). */
+    /** Saves the current parameters (new preset or overwrite). */
     void savePreset (bool asNew);
-    /** Rinomina il preset selezionato. */
+    /** Renames the selected preset. */
     void renamePreset();
-    /** Elimina il preset selezionato. */
+    /** Deletes the selected preset. */
     void deletePreset();
-    /** Finestra di dialogo (asincrona) per inserire il nome. */
+    /** Asynchronous dialog to enter a name. */
     void showNameDialog (const juce::String& title,
                          const juce::String& suggested,
                          std::function<void (juce::String)> onDone);
@@ -116,17 +116,17 @@ private:
     juce::ComboBox presetBox;
     juce::TextButton presetSaveButton, presetSaveAsButton, presetRenameButton, presetDeleteButton;
 
-    // Tastiera disegnata: rettangolo in coordinate locali
+    // Drawn keyboard: rectangle in local coordinates
     juce::Rectangle<float> keyboardRect;
 
-    // Mappatura tasti del PC -> note MIDI: due manuali da un'ottava,
-    // con tasti bianchi e neri come un pianoforte (24 tasti).
+    // Computer keyboard -> MIDI note mapping: two one-octave manuals,
+    // with white and black keys arranged like a piano (24 keys).
     static constexpr int numComputerKeys = 24;
     juce::KeyPress keyMap[numComputerKeys];
     int keyOffsets[numComputerKeys] = {};
     bool keyDown[numComputerKeys] = {};
 
-    // Shift di ottava: '-' la abbassa, '+' la alza (anche tastierino numerico).
+    // Octave shift: '-' lowers it, '+' raises it (including numpad).
     int octaveShift = 0;
     bool octaveDownWasDown = false;
     bool octaveUpWasDown = false;

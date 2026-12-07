@@ -3,7 +3,7 @@
 
 SynthLookAndFeel::SynthLookAndFeel()
 {
-    // Palette colori - tema scuro moderno
+    // Color palette - modern dark theme
     backgroundDark = juce::Colour (0xff0e0e16);
     panelDark      = juce::Colour (0xff161624);
     knobBody       = juce::Colour (0xff1e1e32);
@@ -17,12 +17,12 @@ SynthLookAndFeel::SynthLookAndFeel()
     accentPurple   = juce::Colour (0xffc44dff);
     accentWhite    = juce::Colour (0xffdceeff);
 
-    // Font
+    // Fonts
     knobFont  = juce::Font ("Segoe UI", 10.0f, juce::Font::bold);
     comboFont = juce::Font ("Segoe UI", 12.0f, juce::Font::plain);
     labelFont = juce::Font ("Segoe UI", 11.0f, juce::Font::bold);
 
-    // Colori per la tastiera MIDI
+    // Colors for the MIDI keyboard
     setColour (juce::MidiKeyboardComponent::whiteNoteColourId,
                juce::Colour (0xffc8c8d8));
     setColour (juce::MidiKeyboardComponent::blackNoteColourId,
@@ -40,7 +40,7 @@ SynthLookAndFeel::SynthLookAndFeel()
 }
 
 // =============================================================================
-// KNOB ROTATIVO - Disegno realistico con gradiente metallico, smussi, tick
+// ROTARY KNOB - Realistic drawing with metallic gradient, bevels, ticks
 // =============================================================================
 void SynthLookAndFeel::drawRotarySlider (juce::Graphics& g,
                                           int x, int y, int width, int height,
@@ -49,12 +49,12 @@ void SynthLookAndFeel::drawRotarySlider (juce::Graphics& g,
                                           float rotaryEndAngle,
                                           juce::Slider& slider)
 {
-    // Colore di sezione: lo assegna l'editor al parametro, non si deduce dal nome.
+    // Section color: assigned by the editor to the parameter, not derived from the name.
     juce::Colour accent = accentWhite;
     if (auto* accentVar = slider.getProperties().getVarPointer ("accent"))
         accent = juce::Colour (static_cast<juce::uint32> (static_cast<int> (*accentVar)));
 
-    // Area del knob (ridotta)
+    // Knob area (reduced)
     auto bounds = juce::Rectangle<int> (x, y, width, height).toFloat().reduced (6);
     const float cx = bounds.getCentreX();
     const float cy = bounds.getCentreY();
@@ -65,12 +65,12 @@ void SynthLookAndFeel::drawRotarySlider (juce::Graphics& g,
     const float arcRadius = radius - lineW * 0.5f - 1.0f;
     const float knobRadius = arcRadius - lineW * 0.5f - 2.0f;
 
-    // --- Ombra esterna (drop shadow) ---
+    // --- Outer shadow (drop shadow) ---
     g.setColour (knobShadow.withAlpha (0.5f));
     g.fillEllipse (cx - arcRadius + 2.5f, cy - arcRadius + 3.0f,
                    arcRadius * 2.0f, arcRadius * 2.0f);
 
-    // --- Tick marks (linee di riferimento) ---
+    // --- Tick marks (reference lines) ---
     const int numTicks = 11;
     for (int i = 0; i < numTicks; ++i)
     {
@@ -88,7 +88,7 @@ void SynthLookAndFeel::drawRotarySlider (juce::Graphics& g,
                     (i % 5 == 0) ? 1.5f : 0.8f);
     }
 
-    // --- Corpo del knob con gradiente metallico radiale ---
+    // --- Knob body with radial metallic gradient ---
     {
         juce::ColourGradient gradient (
             knobHighlight.brighter (0.1f),
@@ -105,22 +105,22 @@ void SynthLookAndFeel::drawRotarySlider (juce::Graphics& g,
                        knobRadius * 2.0f, knobRadius * 2.0f);
     }
 
-    // --- Highlight superiore (riflesso luce) ---
+    // --- Top highlight (light reflection) ---
     g.setColour (knobHighlight.withAlpha (0.15f));
     g.fillEllipse (cx - knobRadius + 2.0f, cy - knobRadius + 2.0f,
                    knobRadius * 2.0f - 4.0f, knobRadius * 1.2f);
 
-    // --- Bordo esterno del corpo (smusso) ---
+    // --- Outer body border (bevel) ---
     g.setColour (knobShadow.withAlpha (0.8f));
     g.drawEllipse (cx - knobRadius, cy - knobRadius,
                    knobRadius * 2.0f, knobRadius * 2.0f, 1.2f);
 
-    // --- Bordo interno highlight (smusso alto) ---
+    // --- Inner highlight border (top bevel) ---
     g.setColour (knobHighlight.withAlpha (0.2f));
     g.drawEllipse (cx - knobRadius + 1.5f, cy - knobRadius + 1.5f,
                    knobRadius * 2.0f - 3.0f, knobRadius * 2.0f - 3.0f, 0.8f);
 
-    // --- Traccia di sfondo dell'arco (grigio scuro) ---
+    // --- Background arc track (dark gray) ---
     juce::Path trackArc;
     trackArc.addCentredArc (cx, cy, arcRadius, arcRadius,
                             0.0f, rotaryStartAngle, rotaryEndAngle, true);
@@ -130,7 +130,7 @@ void SynthLookAndFeel::drawRotarySlider (juce::Graphics& g,
                                         juce::PathStrokeType::curved,
                                         juce::PathStrokeType::rounded));
 
-    // --- Arco di valore (colorato con gradiente) ---
+    // --- Value arc (colored with gradient) ---
     if (slider.isEnabled())
     {
         juce::Path valueArc;
@@ -142,7 +142,7 @@ void SynthLookAndFeel::drawRotarySlider (juce::Graphics& g,
                                             juce::PathStrokeType::curved,
                                             juce::PathStrokeType::rounded));
 
-        // --- Glow attorno all'arco di valore ---
+        // --- Glow around the value arc ---
         juce::Path glowArc;
         glowArc.addCentredArc (cx, cy, arcRadius + 1.5f, arcRadius + 1.5f,
                                0.0f, rotaryStartAngle, toAngle, true);
@@ -153,24 +153,24 @@ void SynthLookAndFeel::drawRotarySlider (juce::Graphics& g,
                                             juce::PathStrokeType::rounded));
     }
 
-    // --- Indicatore di posizione (linea dal centro) ---
+    // --- Position indicator (line from center) ---
     {
         const float cosA = std::cos (toAngle - juce::MathConstants<float>::halfPi);
         const float sinA = std::sin (toAngle - juce::MathConstants<float>::halfPi);
         const float lineStart = knobRadius * 0.25f;
         const float lineEnd = knobRadius * 0.65f;
 
-        // Linea scura di base
+        // Dark base line
         g.setColour (knobShadow.withAlpha (0.6f));
         g.drawLine (cx + cosA * lineStart, cy + sinA * lineStart,
                     cx + cosA * lineEnd, cy + sinA * lineEnd, 2.5f);
-        // Linea colorata
+        // Colored line
         g.setColour (accent);
         g.drawLine (cx + cosA * lineStart, cy + sinA * lineStart,
                     cx + cosA * lineEnd, cy + sinA * lineEnd, 1.5f);
     }
 
-    // --- Punto centrale ---
+    // --- Center point ---
     g.setColour (accent.withAlpha (0.6f));
     g.fillEllipse (cx - 1.5f, cy - 1.5f, 3.0f, 3.0f);
     g.setColour (knobShadow.withAlpha (0.5f));
@@ -178,7 +178,7 @@ void SynthLookAndFeel::drawRotarySlider (juce::Graphics& g,
 }
 
 // =============================================================================
-// TEXT BOX per slider - stile minimalista
+// TEXT BOX for slider - minimalist style
 // =============================================================================
 juce::Label* SynthLookAndFeel::createSliderTextBox (juce::Slider& /*slider*/)
 {
@@ -194,7 +194,7 @@ juce::Label* SynthLookAndFeel::createSliderTextBox (juce::Slider& /*slider*/)
 }
 
 // =============================================================================
-// COMBO BOX - bordo sottile e freccia personalizzata
+// COMBO BOX - subtle border and custom arrow
 // =============================================================================
 void SynthLookAndFeel::drawComboBox (juce::Graphics& g,
                                      int width, int height,
@@ -209,7 +209,7 @@ void SynthLookAndFeel::drawComboBox (juce::Graphics& g,
     (void) buttonW;
     (void) buttonH;
 
-    // Sfondo
+    // Background
     juce::Colour bg = panelDark;
     if (isButtonDown)
         bg = bg.brighter (0.08f);
@@ -218,13 +218,13 @@ void SynthLookAndFeel::drawComboBox (juce::Graphics& g,
                             static_cast<float>(width), static_cast<float>(height),
                             3.0f);
 
-    // Bordo sottile
+    // Subtle border
     g.setColour (knobShadow.withAlpha (0.9f));
     g.drawRoundedRectangle (0.5f, 0.5f,
                             static_cast<float>(width) - 1.0f, static_cast<float>(height) - 1.0f,
                             3.0f, 1.0f);
 
-    // Freccia giù (triangolo)
+    // Down arrow (triangle)
     const float arrowX = static_cast<float>(width) - 12.0f;
     const float arrowY = static_cast<float>(height) * 0.5f;
     const float arrowSize = 4.0f;

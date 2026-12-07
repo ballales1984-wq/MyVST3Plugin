@@ -45,7 +45,7 @@ public:
     void changeProgramName (int index, const juce::String& newName) override;
 
     //==============================================================================
-    /** Salvataggio/caricamento dei valori dei parametri nel preset dell'host. */
+    /** Save/load parameter values into the host preset. */
     void getStateInformation (juce::MemoryBlock& destData) override;
     void setStateInformation (const void* data, int sizeInBytes) override;
 

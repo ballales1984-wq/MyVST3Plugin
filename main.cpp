@@ -4,25 +4,25 @@
 
 int main() {
     std::cout << "=== MyVST3Plugin Test ===" << std::endl;
-    std::cout << "Sintetizzatore VST3 creato con successo!" << std::endl;
-    std::cout << "Generando tono di test a 440Hz..." << std::endl;
+    std::cout << "VST3 synthesizer created successfully!" << std::endl;
+    std::cout << "Generating a 440 Hz test tone..." << std::endl;
 
-    // Genera un tono semplice usando Beep
-    Beep(440, 1000); // 440Hz per 1 secondo
+    // Generate a simple tone using Beep.
+    Beep(440, 1000); // 440 Hz for 1 second
 
-    std::cout << "Tono riprodotto! Il sintetizzatore funziona!" << std::endl;
+    std::cout << "Tone played! The synthesizer works!" << std::endl;
     std::cout << std::endl;
-    std::cout << "Caratteristiche implementate:" << std::endl;
+    std::cout << "Implemented features:" << std::endl;
     std::cout << "- Dual Oscillators (Sine/Square/Saw/Triangle)" << std::endl;
-    std::cout << "- ADSR Envelope completo" << std::endl;
-    std::cout << "- Low-Pass Filter con resonance" << std::endl;
+    std::cout << "- Full ADSR Envelope" << std::endl;
+    std::cout << "- Low-Pass Filter with resonance" << std::endl;
     std::cout << "- LFO Modulation" << std::endl;
     std::cout << "- MIDI Support" << std::endl;
     std::cout << "- Virtual Keyboard" << std::endl;
     std::cout << std::endl;
     std::cout << "Repository: https://github.com/ballales1984-wq/MyVST3Plugin" << std::endl;
     std::cout << std::endl;
-    std::cout << "Premi ENTER per chiudere..." << std::endl;
+    std::cout << "Press ENTER to close..." << std::endl;
 
     std::cin.get();
     return 0;

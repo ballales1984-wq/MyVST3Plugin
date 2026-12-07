@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 
-cd /d "%~dp0"
+cd /d "%~dp0.."
 
 echo [1/4] Locating Visual Studio environment...
 set "VCVARS="
@@ -19,16 +19,15 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo [2/4] Configuring (CMake + Visual Studio 2022)...
-if not exist build_vs mkdir build_vs
-cmake -S . -B build_vs -G "Visual Studio 17 2022" -A x64
+echo [2/4] Configuring (CMake preset vs2022-release)...
+cmake --preset vs2022-release
 if errorlevel 1 (
   echo ERROR: CMake configure failed.
   exit /b 1
 )
 
 echo [3/4] Building (Release)...
-cmake --build build_vs --config Release --parallel
+cmake --build --preset vs2022-release
 if errorlevel 1 (
   echo ERROR: Build failed.
   exit /b 1

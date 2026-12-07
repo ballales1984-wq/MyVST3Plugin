@@ -1,7 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
-// Costruisce la GUI e collega ogni controllo al parametro corrispondente.
+// Builds the GUI and connects each control to its corresponding parameter.
 MyVST3PluginAudioProcessorEditor::MyVST3PluginAudioProcessorEditor (MyVST3PluginAudioProcessor& p)
     : AudioProcessorEditor (&p),
       audioProcessor (p)
@@ -10,15 +10,15 @@ MyVST3PluginAudioProcessorEditor::MyVST3PluginAudioProcessorEditor (MyVST3Plugin
     setSize (900, 700);
     setWantsKeyboardFocus (true);
 
-    // Mapping pianoforte (2 ottave) in stile DAW: ogni tasto e' una nota
-    // precisa, con bianchi e neri al posto giusto.
+    // Piano-style mapping (2 octaves) as in a DAW: each key is a specific
+    // note, with white and black keys in the correct positions.
     struct KeyDef { int key; int semitone; };
     static const KeyDef pianoMap[] = {
-        // Manuale basso: C4 - B4 (bianchi Z X C V B N M, neri S D G H J)
+        // Lower manual: C4 - B4 (white keys Z X C V B N M, black keys S D G H J)
         { 'z',  0 }, { 's',  1 }, { 'x',  2 }, { 'd',  3 }, { 'c',  4 },
         { 'v',  5 }, { 'g',  6 }, { 'b',  7 }, { 'h',  8 }, { 'n',  9 },
         { 'j', 10 }, { 'm', 11 },
-        // Manuale alto: C5 - B5 (bianchi Q W E R T Y U, neri 2 3 5 6 7)
+        // Upper manual: C5 - B5 (white keys Q W E R T Y U, black keys 2 3 5 6 7)
         { 'q', 12 }, { '2', 13 }, { 'w', 14 }, { '3', 15 }, { 'e', 16 },
         { 'r', 17 }, { '5', 18 }, { 't', 19 }, { '6', 20 }, { 'y', 21 },
         { '7', 22 }, { 'u', 23 }
@@ -30,25 +30,25 @@ MyVST3PluginAudioProcessorEditor::MyVST3PluginAudioProcessorEditor (MyVST3Plugin
         keyOffsets[i] = pianoMap[i].semitone;
     }
 
-    // Titolo principale
+    // Main title
     titleLabel.setText ("MyVST3Plugin  -  Dual Oscillator Synthesizer", juce::dontSendNotification);
     titleLabel.setFont (juce::Font ("Segoe UI", 16.0f, juce::Font::bold));
     titleLabel.setColour (juce::Label::textColourId, synthLnf.textPrimary);
     titleLabel.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (titleLabel);
 
-    // Etichette di sezione - riga synth
+    // Section labels - synth row
     setupSectionLabel (oscSectionLabel,   "OSCILLATORS",     synthLnf.accentOrange);
     setupSectionLabel (envSectionLabel,   "ENVELOPE",        synthLnf.accentGreen);
     setupSectionLabel (filterSectionLabel,"FILTER",          synthLnf.accentCyan);
     setupSectionLabel (lfoSectionLabel,   "LFO  &  OUTPUT",  synthLnf.accentPurple);
 
-    // Etichette di sezione - riga effetti
+    // Section labels - effects row
     setupSectionLabel (eqSectionLabel,     "EQUALIZER",       synthLnf.accentGreen);
     setupSectionLabel (delaySectionLabel,  "DELAY",           synthLnf.accentOrange);
     setupSectionLabel (reverbSectionLabel, "REVERB",          synthLnf.accentPurple);
 
-    // Label per le combo degli oscillatori
+    // Labels for oscillator combo boxes
     osc1WaveLabel.setText ("Osc 1", juce::dontSendNotification);
     osc1WaveLabel.setFont (synthLnf.getLabelFont());
     osc1WaveLabel.setColour (juce::Label::textColourId, synthLnf.textSecondary);
@@ -61,14 +61,14 @@ MyVST3PluginAudioProcessorEditor::MyVST3PluginAudioProcessorEditor (MyVST3Plugin
     osc2WaveLabel.setJustificationType (juce::Justification::centred);
     addAndMakeVisible (osc2WaveLabel);
 
-    // --- Barra dei preset ---
+    // --- Preset bar ---
     presetLabel.setText ("PRESET", juce::dontSendNotification);
     presetLabel.setFont (synthLnf.getLabelFont());
     presetLabel.setColour (juce::Label::textColourId, synthLnf.textSecondary);
     presetLabel.setJustificationType (juce::Justification::centredLeft);
     addAndMakeVisible (presetLabel);
 
-    presetBox.setTextWhenNothingSelected ("nessun preset salvato");
+    presetBox.setTextWhenNothingSelected ("no saved presets");
     addAndMakeVisible (presetBox);
     presetBox.onChange = [this] { loadPreset (presetBox.getSelectedId()); };
 
@@ -90,7 +90,7 @@ MyVST3PluginAudioProcessorEditor::MyVST3PluginAudioProcessorEditor (MyVST3Plugin
 
     refreshPresetBox();
 
-    // Voci dei menu a tendina.
+    // Combo box items.
     juce::StringArray waves { "Sine", "Square", "Saw", "Triangle", "Pulse", "FM", "Organ" };
     juce::StringArray targets { "Pitch", "Filter", "Amp" };
 
@@ -98,32 +98,32 @@ MyVST3PluginAudioProcessorEditor::MyVST3PluginAudioProcessorEditor (MyVST3Plugin
     setupCombo (osc2Wave, waves, "osc2Wave");
     setupCombo (lfoTarget, targets, "lfoTarget");
 
-    // Sezione oscillatori.
+    // Oscillator section.
     setupSlider (osc1Level, "OSC 1 LEVEL", "osc1Level");
     setupSlider (osc2Level, "OSC 2 LEVEL", "osc2Level");
     setupSlider (osc2Detune, "DETUNE", "osc2Detune");
 
-    // Unisono: voci e spaziatura.
+    // Unison: voice count and spread.
     setupSlider (unisonCount, "UNISON", "unisonCount");
     setupSlider (unisonDetune, "SPREAD", "unisonDetune");
 
-    // Sezione inviluppo ADSR.
+    // ADSR envelope section.
     setupSlider (attack, "ATTACK", "attack");
     setupSlider (decay, "DECAY", "decay");
     setupSlider (sustain, "SUSTAIN", "sustain");
     setupSlider (release, "RELEASE", "release");
 
-    // Sezione filtro.
+    // Filter section.
     setupSlider (cutoff, "CUTOFF", "cutoff");
     setupSlider (resonance, "RESONANCE", "resonance");
     setupSlider (filterEnv, "ENV AMOUNT", "filterEnv");
 
-    // Sezione LFO e uscita.
+    // LFO and output section.
     setupSlider (lfoRate, "LFO RATE", "lfoRate");
     setupSlider (lfoDepth, "LFO DEPTH", "lfoDepth");
     setupSlider (gain, "OUTPUT GAIN", "gain");
 
-    // EQ 3 bande
+    // 3-band EQ
     setupSlider (eqLow, "EQ LOW", "eqLow");
     setupSlider (eqMid, "EQ MID", "eqMid");
     setupSlider (eqHigh, "EQ HIGH", "eqHigh");
@@ -133,12 +133,12 @@ MyVST3PluginAudioProcessorEditor::MyVST3PluginAudioProcessorEditor (MyVST3Plugin
     setupSlider (delayFeedback, "FEEDBACK", "delayFeedback");
     setupSlider (delayMix, "DELAY MIX", "delayMix");
 
-    // Riverbero
+    // Reverb
     setupSlider (reverbSize, "REVERB SIZE", "reverbSize");
     setupSlider (reverbDamping, "DAMPING", "reverbDamping");
     setupSlider (reverbMix, "REVERB MIX", "reverbMix");
 
-    // I controlli sono stati creati: ricalcola i bounds una prima volta.
+    // Controls have been created: compute bounds once.
     resized();
 
     startTimerHz (30);
@@ -151,24 +151,24 @@ MyVST3PluginAudioProcessorEditor::~MyVST3PluginAudioProcessorEditor()
     setLookAndFeel (nullptr);
 }
 
-// Quando la finestra appare, l'editor riprende il focus da tastiera.
+// When the window appears, the editor regains keyboard focus.
 void MyVST3PluginAudioProcessorEditor::visibilityChanged()
 {
     if (isVisible())
         grabKeyboardFocus();
 }
 
-// Legge lo stato dei tasti del PC e invia note on/off al synth.
+// Reads the state of PC keys and sends note-on/off events to the synth.
 void MyVST3PluginAudioProcessorEditor::timerCallback()
 {
-    // Senza focus (finestra in background) non si suona.
+    // Without focus (window in background), do not play.
     if (! hasKeyboardFocus (true))
     {
         releaseComputerKeys();
         return;
     }
 
-    // Shift di ottava: '-' / '+' (tastiera principale o tastierino numerico).
+    // Octave shift: '-' / '+' (main keyboard or numpad).
     const bool octaveDown = juce::KeyPress (static_cast<int> ('-')).isCurrentlyDown()
                          || juce::KeyPress (juce::KeyPress::numberPadSubtract).isCurrentlyDown();
     const bool octaveUp   = juce::KeyPress (static_cast<int> ('+')).isCurrentlyDown()
@@ -186,7 +186,7 @@ void MyVST3PluginAudioProcessorEditor::timerCallback()
         octaveDownWasDown = octaveDown;
         octaveUpWasDown = octaveUp;
 
-        repaint(); // aggiorna l'indicatore di ottava
+        repaint(); // update the octave indicator
     }
 
     const int baseNote = 12 * (4 + octaveShift); // C4 = 60
@@ -207,12 +207,12 @@ void MyVST3PluginAudioProcessorEditor::timerCallback()
             audioProcessor.keyboardState.noteOff (1, note, 0.0f);
     }
 
-    // Aggiorna la tastiera disegnata (30 fps)
+    // Refresh the drawn keyboard (30 fps).
     if (keyboardRect.getWidth() > 0.0f)
         repaint (keyboardRect.toNearestInt());
 }
 
-// Rilascia le note eventualmente ancora tenute premute.
+// Releases any notes still held down.
 void MyVST3PluginAudioProcessorEditor::releaseComputerKeys()
 {
     const int baseNote = 12 * (4 + octaveShift);
@@ -226,11 +226,11 @@ void MyVST3PluginAudioProcessorEditor::releaseComputerKeys()
     }
 }
 
-// Slider rotativo con casella di testo e attachment al parametro.
+// Rotary slider with text box and attachment to the parameter.
 namespace
 {
-/** Unita' di misura per i parametri che ne hanno una naturale.
- *  Il valore non viene scalato: viene solo aggiunto il suffisso. */
+/** Unit of measure for the parameters that have a natural one.
+ *  Nothing is scaled: only the suffix is appended to the value. */
 juce::String unitForParam (const juce::String& id)
 {
     if (id == "attack" || id == "decay" || id == "release" || id == "delayTime")
@@ -257,7 +257,7 @@ void MyVST3PluginAudioProcessorEditor::setupSlider (juce::Slider& s, const juce:
     addAndMakeVisible (s);
     sliderAtts.push_back (std::make_unique<SliderAtt> (audioProcessor.parameters, paramId, s));
 
-    // Colore di sezione dedotto dal parametro (non dal nome mostrato).
+    // Section color derived from the parameter, not the displayed name.
     const juce::String id (paramId);
     juce::Colour accent = synthLnf.accentWhite;
     if (id.startsWith ("osc") || id == "unisonCount" || id == "unisonDetune")
@@ -276,7 +276,7 @@ void MyVST3PluginAudioProcessorEditor::setupSlider (juce::Slider& s, const juce:
         accent = synthLnf.accentPurple;
     s.getProperties().set ("accent", static_cast<int> (accent.getARGB()));
 
-    // Unita' di misura nel textbox: il valore non viene trasformato.
+    // Unit of measure in the value box: the value itself is not transformed.
     if (const auto unit = unitForParam (id); unit.isNotEmpty())
     {
         auto* param = dynamic_cast<juce::RangedAudioParameter*> (
@@ -301,12 +301,12 @@ void MyVST3PluginAudioProcessorEditor::setupSlider (juce::Slider& s, const juce:
                 return (double) param->convertFrom0to1 (param->getValueForText (t));
             };
 
-            // L'attachment ha formattato il textbox prima della sostituzione.
+            // The attachment formatted the text box before the functions were replaced.
             s.updateText();
         }
     }
 
-    // Etichetta con il nome del parametro, mostrata sopra il knob.
+    // Parameter name label shown above the knob.
     auto label = std::make_unique<juce::Label>();
     label->setText (name, juce::dontSendNotification);
     label->setFont (juce::Font ("Segoe UI", 10.0f, juce::Font::bold));
@@ -320,7 +320,7 @@ void MyVST3PluginAudioProcessorEditor::setupSlider (juce::Slider& s, const juce:
     knobLabels.push_back (std::move (label));
 }
 
-// Combo box con elenco di voci e attachment al parametro.
+// Combo box with item list and attachment to the parameter.
 void MyVST3PluginAudioProcessorEditor::setupCombo (juce::ComboBox& c, const juce::StringArray& items, const char* paramId)
 {
     c.addItemList (items, 1);
@@ -328,7 +328,7 @@ void MyVST3PluginAudioProcessorEditor::setupCombo (juce::ComboBox& c, const juce
     comboAtts.push_back (std::make_unique<ComboAtt> (audioProcessor.parameters, paramId, c));
 }
 
-// Crea una label di sezione con stile personalizzato.
+// Creates a styled section label.
 void MyVST3PluginAudioProcessorEditor::setupSectionLabel (juce::Label& label, const juce::String& text, const juce::Colour& colour)
 {
     label.setText (text, juce::dontSendNotification);
@@ -341,13 +341,13 @@ void MyVST3PluginAudioProcessorEditor::setupSectionLabel (juce::Label& label, co
 }
 
 // =============================================================================
-// PAINT - Sfondo con gradiente, pannelli di sezione e tastiera disegnata
+// PAINT - Background gradient, section panels, and drawn keyboard
 // =============================================================================
 void MyVST3PluginAudioProcessorEditor::paint (juce::Graphics& g)
 {
     auto bounds = getLocalBounds().toFloat();
 
-    // Sfondo con gradiente verticale scuro
+    // Vertical dark gradient background
     g.setGradientFill (juce::ColourGradient::vertical(
         synthLnf.backgroundDark.brighter (0.05f),
         synthLnf.backgroundDark.darker (0.1f),
@@ -362,12 +362,12 @@ void MyVST3PluginAudioProcessorEditor::paint (juce::Graphics& g)
     const float titleBottom = area.getY() + titleH;
     const float kbTop = area.getBottom() - kbH;
 
-    // Linea sotto il titolo
+    // Line under the title
     g.setColour (synthLnf.accentWhite.withAlpha (0.1f));
     g.fillRect (static_cast<int>(area.getX()), static_cast<int>(titleBottom) + 2,
                 static_cast<int>(area.getWidth()), 1);
 
-    // Due righe di pannelli: synth (sopra) e fx (sotto)
+    // Two rows of panels: synth (top) and FX (bottom)
     const float gap = 8.0f;
     const float panelAreaTop = titleBottom + 8.0f;
     const float panelAreaH = kbTop - 8.0f - panelAreaTop;
@@ -386,19 +386,19 @@ void MyVST3PluginAudioProcessorEditor::paint (juce::Graphics& g)
         g.fillRoundedRectangle (top.reduced (4.0f, 0.0f), 1.0f);
     };
 
-    // Riga synth
+    // Synth row
     float ry = panelAreaTop;
     drawPanel ({ area.getX(), ry, colW, rowH }, synthLnf.accentOrange);
     drawPanel ({ area.getX() + colW + gap, ry, colW, rowH }, synthLnf.accentGreen);
     drawPanel ({ area.getX() + (colW + gap) * 2.0f, ry, colW, rowH }, synthLnf.accentPurple);
 
-    // Riga fx
+    // FX row
     ry += rowH + gap;
     drawPanel ({ area.getX(), ry, colW, rowH }, synthLnf.accentGreen);
     drawPanel ({ area.getX() + colW + gap, ry, colW, rowH }, synthLnf.accentOrange);
     drawPanel ({ area.getX() + (colW + gap) * 2.0f, ry, colW, rowH }, synthLnf.accentPurple);
 
-    // Indicatore di ottava (in alto a destra, sopra la tastiera)
+    // Octave indicator (top right, above the keyboard)
     {
         const juce::String octText = (octaveShift > 0 ? "OCTAVE +" : "OCTAVE ")
                                   + juce::String (octaveShift);
@@ -409,19 +409,19 @@ void MyVST3PluginAudioProcessorEditor::paint (juce::Graphics& g)
         g.drawText (octText, octArea, juce::Justification::centredRight);
     }
 
-    // Pannello tastiera
+    // Keyboard panel
     keyboardRect = { area.getX(), kbTop + 4.0f, area.getWidth(), kbH - 8.0f };
     g.setColour (synthLnf.panelDark.brighter (0.1f));
     g.fillRoundedRectangle (keyboardRect, 4.0f);
     g.setColour (synthLnf.accentWhite.withAlpha (0.06f));
     g.drawRoundedRectangle (keyboardRect.reduced (0.5f), 4.0f, 1.0f);
 
-    // Tastiera disegnata
+    // Drawn keyboard
     drawKeyboard (g, keyboardRect);
 }
 
 // =============================================================================
-// Tastiera disegnata dall'editor
+// Keyboard drawn by the editor
 // =============================================================================
 static bool isBlackKey (int midiNote)
 {
@@ -432,14 +432,14 @@ static bool isBlackKey (int midiNote)
 void MyVST3PluginAudioProcessorEditor::drawKeyboard (juce::Graphics& g, juce::Rectangle<float> area)
 {
     const int startNote = 21;  // A0
-    const int endNote   = 108; // C8 (88 tasti)
-    const int numWhite  = 52;  // tasti bianchi in 88 tasti
+    const int endNote   = 108; // C8 (88 keys)
+    const int numWhite  = 52;  // white keys in 88-key keyboard
 
     const float whiteW = area.getWidth() / static_cast<float>(numWhite);
     const float blackW = whiteW * 0.62f;
     const float blackH = area.getHeight() * 0.62f;
 
-    // Tasti bianchi
+    // White keys
     int whiteIndex = 0;
     for (int note = startNote; note <= endNote; ++note)
     {
@@ -467,13 +467,13 @@ void MyVST3PluginAudioProcessorEditor::drawKeyboard (juce::Graphics& g, juce::Re
         ++whiteIndex;
     }
 
-    // Tasti neri
+    // Black keys
     whiteIndex = 0;
     for (int note = startNote; note <= endNote; ++note)
     {
         if (isBlackKey (note))
         {
-            // posizione: sopra il bordo destro del tasto bianco precedente
+            // Position: above the right edge of the preceding white key
             float x = area.getX() + static_cast<float>(whiteIndex) * whiteW - blackW * 0.5f;
             juce::Rectangle<float> keyRect (x, area.getY(), blackW, blackH);
 
@@ -490,7 +490,7 @@ void MyVST3PluginAudioProcessorEditor::drawKeyboard (juce::Graphics& g, juce::Re
     }
 }
 
-// Determina la nota MIDI in base alla posizione del mouse.
+// Determines the MIDI note at the mouse position.
 int MyVST3PluginAudioProcessorEditor::noteAtPosition (float x, float y) const
 {
     const int startNote = 21;
@@ -507,7 +507,7 @@ int MyVST3PluginAudioProcessorEditor::noteAtPosition (float x, float y) const
     const float localX = x - keyboardRect.getX();
     const float localY = y - keyboardRect.getY();
 
-    // Prima controlla i tasti neri (sono sopra)
+    // Check black keys first (they are on top)
     int whiteIndex = 0;
     for (int note = startNote; note <= endNote; ++note)
     {
@@ -524,7 +524,7 @@ int MyVST3PluginAudioProcessorEditor::noteAtPosition (float x, float y) const
         }
     }
 
-    // Poi i tasti bianchi
+    // Then white keys
     whiteIndex = 0;
     for (int note = startNote; note <= endNote; ++note)
     {
@@ -548,7 +548,7 @@ void MyVST3PluginAudioProcessorEditor::noteOnFromMouse (int note)
         return;
     }
 
-    // Anche il mouse rispetta lo shift di ottava.
+    // The mouse also respects the octave shift.
     const int played = juce::jlimit (0, 127, note + 12 * octaveShift);
     mouseNotePlaying = played;
 
@@ -558,7 +558,7 @@ void MyVST3PluginAudioProcessorEditor::noteOnFromMouse (int note)
 
 void MyVST3PluginAudioProcessorEditor::noteOffFromMouse (int)
 {
-    // Rilascia la nota effettivamente inviata, non quella calcolata ora.
+    // Release the actually sent note, not the one currently computed.
     if (mouseNotePlaying > 0)
     {
         if (audioProcessor.keyboardState.isNoteOn (1, mouseNotePlaying))
@@ -595,7 +595,7 @@ void MyVST3PluginAudioProcessorEditor::mouseUp (const juce::MouseEvent&)
 }
 
 // =============================================================================
-// RESIZED - Layout con sezioni e intestazioni
+// RESIZED - Layout with sections and headers
 // =============================================================================
 void MyVST3PluginAudioProcessorEditor::resized()
 {
@@ -613,10 +613,10 @@ void MyVST3PluginAudioProcessorEditor::resized()
     const float rowH = (panelAreaH - gap) * 0.5f;
     const float colW = (area.getWidth() - gap * 2.0f) / 3.0f;
 
-    // Titolo
+    // Title
     titleLabel.setBounds (area.getX(), area.getY(), area.getWidth(), titleH);
 
-    // Barra dei preset: etichetta, elenco e pulsanti
+    // Preset bar: label, list, and buttons
     {
         auto bar = juce::Rectangle<float> (area.getX(), presetTop, area.getWidth(), presetH);
         const float btnW = 76.0f;
@@ -636,7 +636,7 @@ void MyVST3PluginAudioProcessorEditor::resized()
         {
             auto cell = r.removeFromLeft (w).reduced (4.0f);
 
-            // Nome del parametro sopra il knob.
+            // Parameter name above the knob.
             if (auto it = knobLabelFor.find (c); it != knobLabelFor.end())
                 it->second->setBounds (cell.removeFromTop (16.0f).toNearestInt());
 
@@ -644,32 +644,32 @@ void MyVST3PluginAudioProcessorEditor::resized()
         }
     };
 
-    // --- Riga 1: Synth ---
+    // --- Row 1: Synth ---
     float ry = panelAreaTop;
 
-    // Colonna 1: Oscillatori
+    // Column 1: Oscillators
     {
         auto col = juce::Rectangle<float> (area.getX(), ry, colW, rowH);
         auto header = col.removeFromTop (22.0f);
         oscSectionLabel.setBounds (header.reduced (4.0f, 0.0f).toNearestInt());
 
         auto comboRow = col.removeFromTop (24.0f);
-        // Metà sinistra: label "Osc 1" + combo forma d'onda
+        // Left half: "Osc 1" label + waveform combo
         auto osc1 = comboRow.removeFromLeft (comboRow.getWidth() * 0.5f);
         osc1WaveLabel.setBounds (osc1.removeFromLeft (34.0f).reduced (2.0f).toNearestInt());
         osc1Wave.setBounds (osc1.reduced (2.0f).toNearestInt());
-        // Metà destra: label "Osc 2" + combo forma d'onda
+        // Right half: "Osc 2" label + waveform combo
         osc2WaveLabel.setBounds (comboRow.removeFromLeft (34.0f).reduced (2.0f).toNearestInt());
         osc2Wave.setBounds (comboRow.reduced (2.0f).toNearestInt());
 
         auto oscKnobRow = col.removeFromTop (col.getHeight() * 0.5f);
         placeRow (oscKnobRow, { &osc1Level, &osc2Level, &osc2Detune });
 
-        // Seconda fila: unisono e spaziatura.
+        // Second row: unison and spread.
         placeRow (col, { &unisonCount, &unisonDetune });
     }
 
-    // Colonna 2: Envelope + Filtro
+    // Column 2: Envelope + Filter
     {
         auto col = juce::Rectangle<float> (area.getX() + colW + gap, ry, colW, rowH);
 
@@ -685,7 +685,7 @@ void MyVST3PluginAudioProcessorEditor::resized()
         placeRow (col, { &cutoff, &resonance, &filterEnv });
     }
 
-    // Colonna 3: LFO + Output
+    // Column 3: LFO + Output
     {
         auto col = juce::Rectangle<float> (area.getX() + (colW + gap) * 2.0f, ry, colW, rowH);
 
@@ -701,7 +701,7 @@ void MyVST3PluginAudioProcessorEditor::resized()
         placeRow (col, { &gain });
     }
 
-    // --- Riga 2: Effetti ---
+    // --- Row 2: Effects ---
     ry += rowH + gap;
 
     // EQ
@@ -720,7 +720,7 @@ void MyVST3PluginAudioProcessorEditor::resized()
         placeRow (col, { &delayTime, &delayFeedback, &delayMix });
     }
 
-    // Riverbero
+    // Reverb
     {
         auto col = juce::Rectangle<float> (area.getX() + (colW + gap) * 2.0f, ry, colW, rowH);
         auto header = col.removeFromTop (22.0f);
@@ -728,26 +728,26 @@ void MyVST3PluginAudioProcessorEditor::resized()
         placeRow (col, { &reverbSize, &reverbDamping, &reverbMix });
     }
 
-    // La tastiera viene disegnata in paint(); aggiorna il rettangolo.
+    // The keyboard is drawn in paint(); update the rectangle.
     keyboardRect = { area.getX(), kbTop + 4.0f, area.getWidth(), kbH - 8.0f };
 }
 
 // =============================================================================
-// PRESET - salvataggio, caricamento, rinomina ed eliminazione
+// PRESET - save, load, rename, and delete
 // =============================================================================
 void MyVST3PluginAudioProcessorEditor::showNameDialog (const juce::String& title,
                                                        const juce::String& suggested,
                                                        std::function<void (juce::String)> onDone)
 {
-    // Dialogo asincrono: i modal loop sono disabilitati nei plugin.
+    // Asynchronous dialog: modal loops are disabled in plugins.
     auto* dialog = new juce::AlertWindow (title,
-                                          "Inserisci il nome del preset:",
+                                          "Enter the preset name:",
                                           juce::AlertWindow::QuestionIcon,
                                           this);
 
-    dialog->addTextEditor ("name", suggested, "Nome:");
+    dialog->addTextEditor ("name", suggested, "Name:");
     dialog->addButton ("OK", 1, juce::KeyPress (juce::KeyPress::returnKey));
-    dialog->addButton ("Annulla", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+    dialog->addButton ("Cancel", 0, juce::KeyPress (juce::KeyPress::escapeKey));
 
     struct NameCallback : juce::ModalComponentManager::Callback
     {
@@ -789,7 +789,7 @@ void MyVST3PluginAudioProcessorEditor::refreshPresetBox()
     else
     {
         currentPresetNumber = 0;
-        presetBox.setTextWhenNothingSelected ("nessun preset salvato");
+        presetBox.setTextWhenNothingSelected ("no saved presets");
     }
 }
 
@@ -832,7 +832,7 @@ void MyVST3PluginAudioProcessorEditor::savePreset (bool asNew)
 
     const int currentIndex = presetManager.getIndexForNumber (currentPresetNumber);
 
-    // Sovrascrive il preset selezionato mantenendo numero e nome.
+    // Overwrite the selected preset while keeping its number and name.
     if (! asNew && currentIndex >= 0)
     {
         const auto* preset = presetManager.getPreset (currentIndex);
@@ -848,7 +848,7 @@ void MyVST3PluginAudioProcessorEditor::savePreset (bool asNew)
         {
             juce::AlertWindow::showMessageBoxAsync (juce::AlertWindow::WarningIcon,
                                                     "Preset",
-                                                    "Salvataggio non riuscito.",
+                                                    "Save failed.",
                                                     "OK",
                                                     this);
         }
@@ -856,13 +856,13 @@ void MyVST3PluginAudioProcessorEditor::savePreset (bool asNew)
         return;
     }
 
-    // Nuovo preset: il numero viene assegnato automaticamente.
+    // New preset: the number is assigned automatically.
     const int nextNumber = presetManager.getNextNumber();
 
-    // shared_ptr: la callback deve restare copiabile (std::function).
+    // shared_ptr: the callback must remain copyable (std::function).
     auto stateToSave = std::make_shared<std::unique_ptr<juce::XmlElement>> (std::move (stateXml));
 
-    showNameDialog ("Salva preset",
+    showNameDialog ("Save preset",
                     "Preset " + juce::String (nextNumber),
                     [this, stateToSave, nextNumber] (juce::String name)
                     {
@@ -878,7 +878,7 @@ void MyVST3PluginAudioProcessorEditor::savePreset (bool asNew)
                         {
                             juce::AlertWindow::showMessageBoxAsync (juce::AlertWindow::WarningIcon,
                                                                     "Preset",
-                                                                    "Salvataggio non riuscito.",
+                                                                    "Save failed.",
                                                                     "OK",
                                                                     this);
                         }
@@ -896,7 +896,7 @@ void MyVST3PluginAudioProcessorEditor::renamePreset()
     const int number = preset->number;
     const juce::String currentName = preset->name;
 
-    showNameDialog ("Rinomina preset",
+    showNameDialog ("Rename preset",
                     currentName,
                     [this, number, currentName] (juce::String newName)
                     {
@@ -939,10 +939,10 @@ void MyVST3PluginAudioProcessorEditor::deletePreset()
     };
 
     juce::AlertWindow::showOkCancelBox (juce::AlertWindow::QuestionIcon,
-                                       "Elimina preset",
-                                       "Eliminare il preset \"" + name + "\"?",
+                                       "Delete preset",
+                                       "Delete preset \"" + name + "\"?",
                                        "Elimina",
-                                       "Annulla",
+                                       "Cancel",
                                        this,
                                        new DeleteCallback (*this, number));
 }

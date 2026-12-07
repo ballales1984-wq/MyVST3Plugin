@@ -2,19 +2,19 @@
 
 #include <JuceHeader.h>
 
-/** LookAndFeel personalizzato per il sintetizzatore:
- *  - Knobs rotativi moderni con arco colorato e glow
- *  - Combo box con freccia e bordo sottile
- *  - Slider text box con stile minimalista
- *  - Tastiera MIDI con tema scuro
- *  - Colori per sezione (oscillatori, inviluppo, filtro, LFO) */
+/** Custom LookAndFeel for the synthesizer:
+ *  - Modern rotary knobs with colored arc and glow
+ *  - Combo boxes with arrow and subtle border
+ *  - Slider text boxes with minimalist styling
+ *  - MIDI keyboard with dark theme
+ *  - Section colors (oscillators, envelope, filter, LFO) */
 class SynthLookAndFeel : public juce::LookAndFeel_V4
 {
 public:
     SynthLookAndFeel();
     ~SynthLookAndFeel() override = default;
 
-    /** Disegna un knob rotativo circolare con arco colorato e glow. */
+    /** Draws a circular rotary knob with colored arc and glow. */
     void drawRotarySlider (juce::Graphics& g,
                            int x, int y, int width, int height,
                            float sliderPos,
@@ -22,10 +22,10 @@ public:
                            float rotaryEndAngle,
                            juce::Slider& slider) override;
 
-    /** Crea il text box sotto il knob con stile minimalista. */
+    /** Creates the text box below the knob with minimalist styling. */
     juce::Label* createSliderTextBox (juce::Slider& slider) override;
 
-    /** Disegna una combo box con bordo sottile e freccia. */
+    /** Draws a combo box with subtle border and arrow. */
     void drawComboBox (juce::Graphics& g,
                        int width, int height,
                        bool isButtonDown,
@@ -33,19 +33,19 @@ public:
                        int buttonW, int buttonH,
                        juce::ComboBox& box) override;
 
-    /** Font per il testo della combo box. */
+    /** Font for combo box text. */
     juce::Font getComboBoxFont (juce::ComboBox& box) override;
 
-    // Palette colori accessibili per il paint dell'editor
+    // Color palette accessible for editor painting
     juce::Colour backgroundDark;
     juce::Colour panelDark;
     juce::Colour textPrimary;
     juce::Colour textSecondary;
-    juce::Colour accentOrange;   // Oscillatori
-    juce::Colour accentCyan;     // Filtro
-    juce::Colour accentGreen;    // Inviluppo
+    juce::Colour accentOrange;   // Oscillators
+    juce::Colour accentCyan;     // Filter
+    juce::Colour accentGreen;    // Envelope
     juce::Colour accentPurple;   // LFO
-    juce::Colour accentWhite;    // Generico
+    juce::Colour accentWhite;    // Generic
 
     juce::Font getLabelFont() const { return labelFont; }
 
