@@ -94,9 +94,13 @@ private:
     float delayTimeSamples = 0.0f;
     int maxDelaySamples = 96000; // ~2s a 48kHz
 
-    /** Riverbero Schroeder (JUCE Reverb). */
-    juce::Reverb reverb;
-    float reverbMix = 0.0f;
+/** Riverbero Schroeder (JUCE Reverb). */
+juce::Reverb reverb;
+float reverbMix = 0.0f;
+
+/** Chorus: delay modulato. */
+juce::dsp::DelayLine<float> chorusL, chorusR;
+float chorusPhase = 0.0f;
 
     double currentSampleRate = 44100.0;
 

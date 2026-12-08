@@ -33,8 +33,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout MyVST3PluginAudioProcessor::
     p.push_back (std::make_unique<APC> (id ("osc1Wave"), "Osc1 Wave", waves, 0));
     p.push_back (std::make_unique<APC> (id ("osc2Wave"), "Osc2 Wave", waves, 2));
     p.push_back (std::make_unique<APF> (id ("osc1Level"), "Osc1 Level", juce::NormalisableRange<float> (0.0f, 1.0f), 0.8f));
+p.push_back (std::make_unique<APF> (id ("subOscLevel"), "Sub Osc Level", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
     p.push_back (std::make_unique<APF> (id ("osc2Level"), "Osc2 Level", juce::NormalisableRange<float> (0.0f, 1.0f), 0.6f));
     p.push_back (std::make_unique<APF> (id ("osc2Detune"), "Osc2 Detune (cents)", juce::NormalisableRange<float> (-50.0f, 50.0f), 5.0f));
+p.push_back (std::make_unique<APF> (id ("pulseWidth"), "Pulse Width", juce::NormalisableRange<float> (0.05f, 0.95f), 0.25f));
 
     // --- Unisono ---
     p.push_back (std::make_unique<juce::AudioParameterInt> (id ("unisonCount"), "Unison Voices", 1, 8, 2));
@@ -45,11 +47,14 @@ juce::AudioProcessorValueTreeState::ParameterLayout MyVST3PluginAudioProcessor::
     p.push_back (std::make_unique<APF> (id ("decay"), "Decay", juce::NormalisableRange<float> (0.001f, 2.0f, 0.0f, 0.35f), 0.2f));
     p.push_back (std::make_unique<APF> (id ("sustain"), "Sustain", juce::NormalisableRange<float> (0.0f, 1.0f), 0.7f));
     p.push_back (std::make_unique<APF> (id ("release"), "Release", juce::NormalisableRange<float> (0.001f, 4.0f, 0.0f, 0.35f), 0.3f));
+p.push_back (std::make_unique<APF> (id ("portamento"), "Portamento", juce::NormalisableRange<float> (0.0f, 2.0f, 0.0f, 0.35f), 0.0f));
 
     // --- Filtro lowpass: cutoff in Hz, risonanza e quantita di inviluppo ---
     p.push_back (std::make_unique<APF> (id ("cutoff"), "Filter Cutoff", juce::NormalisableRange<float> (20.0f, 18000.0f, 0.0f, 0.3f), 8000.0f));
     p.push_back (std::make_unique<APF> (id ("resonance"), "Filter Resonance", juce::NormalisableRange<float> (0.0f, 1.0f), 0.2f));
     p.push_back (std::make_unique<APF> (id ("filterEnv"), "Filter Env Amount", juce::NormalisableRange<float> (0.0f, 8000.0f, 0.0f, 0.35f), 0.0f));
+p.push_back (std::make_unique<APF> (id ("filterDrive"), "Filter Drive", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
+p.push_back (std::make_unique<APF> (id ("filterKeyTrack"), "Filter Key Track", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
 
     // --- LFO ---
     p.push_back (std::make_unique<APF> (id ("lfoRate"), "LFO Rate", juce::NormalisableRange<float> (0.1f, 20.0f, 0.0f, 0.35f), 2.0f));
@@ -58,6 +63,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout MyVST3PluginAudioProcessor::
 
     // --- Uscita ---
     p.push_back (std::make_unique<APF> (id ("gain"), "Master Gain", juce::NormalisableRange<float> (0.0f, 1.0f), 0.7f));
+p.push_back (std::make_unique<APF> (id ("saturation"), "Saturation", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
 
     // --- EQ 3 bande (dB, -12..+12) ---
     p.push_back (std::make_unique<APF> (id ("eqLow"), "EQ Low", juce::NormalisableRange<float> (-12.0f, 12.0f), 0.0f));
@@ -73,6 +79,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout MyVST3PluginAudioProcessor::
     p.push_back (std::make_unique<APF> (id ("reverbSize"), "Reverb Size", juce::NormalisableRange<float> (0.0f, 1.0f), 0.5f));
     p.push_back (std::make_unique<APF> (id ("reverbDamping"), "Reverb Damping", juce::NormalisableRange<float> (0.0f, 1.0f), 0.5f));
     p.push_back (std::make_unique<APF> (id ("reverbMix"), "Reverb Mix", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
+p.push_back (std::make_unique<APF> (id ("chorusMix"), "Chorus Mix", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
+p.push_back (std::make_unique<APF> (id ("chorusRate"), "Chorus Rate", juce::NormalisableRange<float> (0.1f, 8.0f), 1.0f));
+p.push_back (std::make_unique<APF> (id ("chorusDepth"), "Chorus Depth", juce::NormalisableRange<float> (0.0f, 1.0f), 0.5f));
 
     return { p.begin(), p.end() };
 }
@@ -227,8 +236,14 @@ void MyVST3PluginAudioProcessor::prepareEffects (double sampleRate, int samplesP
     maxDelaySamples = static_cast<int>(sampleRate * 1.0); // 1s max
     delayL.setMaximumDelayInSamples (maxDelaySamples);
     delayR.setMaximumDelayInSamples (maxDelaySamples);
-    delayL.prepare (spec);
-    delayR.prepare (spec);
+delayL.prepare (spec);
+delayR.prepare (spec);
+
+// Chorus
+chorusL.setMaximumDelayInSamples (static_cast<int> (sampleRate * 0.05));
+chorusR.setMaximumDelayInSamples (static_cast<int> (sampleRate * 0.05));
+chorusL.prepare (spec);
+chorusR.prepare (spec);
 
     // Reverb
     reverb.setSampleRate (sampleRate);
@@ -338,8 +353,52 @@ void MyVST3PluginAudioProcessor::processEffects (juce::AudioBuffer<float>& buffe
         }
     }
 
-    // Limiter sempre attivo: ultima barriera contro il clipping.
-    processLimiter (buffer);
+// Chorus: delay modulato.
+{
+    const float mix = getParam ("chorusMix");
+    if (mix > 0.001f)
+    {
+        const float rate = getParam ("chorusRate");
+        const float depth = getParam ("chorusDepth");
+        const float baseDelay = 0.015f * static_cast<float> (currentSampleRate);
+        const float modAmount = depth * 0.01f * static_cast<float> (currentSampleRate);
+        for (int i = 0; i < numSamples; ++i)
+        {
+            chorusPhase += (2.0f * juce::MathConstants<float>::pi * rate) / static_cast<float> (currentSampleRate);
+            if (chorusPhase >= 2.0f * juce::MathConstants<float>::pi) chorusPhase -= 2.0f * juce::MathConstants<float>::pi;
+            const float lfo = std::sin (chorusPhase);
+            const float delaySamples = baseDelay + lfo * modAmount;
+            chorusL.setDelay (delaySamples);
+            chorusR.setDelay (delaySamples);
+            for (int ch = 0; ch < numChannels; ++ch)
+            {
+                auto* d = buffer.getWritePointer (ch);
+                auto& dl = (ch == 0) ? chorusL : chorusR;
+                const float wet = dl.popSample (ch);
+                dl.pushSample (ch, d[i]);
+                d[i] = d[i] * (1.0f - mix) + wet * mix;
+            }
+        }
+    }
+}
+
+// Saturazione master: drive morbido pre-limiter.
+{
+    const float sat = getParam ("saturation");
+    if (sat > 0.001f)
+    {
+        const float drive = 1.0f + sat * 4.0f;
+        for (int ch = 0; ch < numChannels; ++ch)
+        {
+            auto* d = buffer.getWritePointer (ch);
+            for (int i = 0; i < numSamples; ++i)
+                d[i] = std::tanh (d[i] * drive) / drive;
+        }
+    }
+}
+
+// Limiter sempre attivo: ultima barriera contro il clipping.
+processLimiter (buffer);
 }
 
 // =============================================================================

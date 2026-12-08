@@ -34,19 +34,23 @@ public:
     {
         currentNote = midiNoteNumber;
         level = juce::jlimit (0.0f, 1.0f, velocity);
-        frequency = juce::MidiMessage::getMidiNoteInHertz (midiNoteNumber);
-        lfoPhase = 0.0;
+frequency = juce::MidiMessage::getMidiNoteInHertz (midiNoteNumber);
+lfoPhase = 0.0;
 
-        // Legge i parametri PRIMA di dimensionare le fasi: unisonCount
-        // determina quante fasi servono, altrimenti si scrive fuori range.
-        updateParams();
-        adsr.noteOn();
+updateParams();
+adsr.noteOn();
 
-        // Le fasi sono preallocate in prepareToPlay: resize non rialloca.
-        // Manteniamo la continuita' di fase per evitare click su retrigger.
-        const size_t unison = static_cast<size_t> (juce::jmax (1, unisonCount));
-        unisonPhase1.resize (unison, 0.0);
-        unisonPhase2.resize (unison, 0.0);
+const size_t unison = static_cast<size_t> (juce::jmax (1, unisonCount));
+unisonPhase1.resize (unison, 0.0);
+unisonPhase2.resize (unison, 0.0);
+
+if (portamentoTime <= 0.001f)
+    smoothFreq.setCurrentAndTargetValue (frequency);
+else
+{
+    smoothFreq.reset (currentSampleRate, static_cast<double> (portamentoTime));
+    smoothFreq.setTargetValue (frequency);
+}
     }
 
     void stopNote (float, bool allowTailOff) override
@@ -72,6 +76,7 @@ public:
         smoothCutoff.reset (sampleRate, tail);
         smoothResonance.reset (sampleRate, tail);
         smoothOsc1Level.reset (sampleRate, tail);
+smoothFreq.reset (sampleRate, 0.001);
         smoothOsc2Level.reset (sampleRate, tail);
         smoothMasterGain.reset (sampleRate, tail);
         smoothLfoDepth.reset (sampleRate, tail);
@@ -115,19 +120,20 @@ public:
             if (lfoPhase >= 2.0 * juce::MathConstants<double>::pi)
                 lfoPhase -= 2.0 * juce::MathConstants<double>::pi;
 
-            float sum = 0.0f;
-            const float osc1L = smoothOsc1Level.getNextValue();
+float sum = 0.0f;
+const double baseFreq = smoothFreq.getNextValue();
+const float osc1L = smoothOsc1Level.getNextValue();
             const float osc2L = smoothOsc2Level.getNextValue();
 
-            for (int u = 0; u < voices; ++u)
-            {
-                // Detune centrato: voci distribuite simmetricamente attorno alla nota base.
-                const double detuneCents = (voices > 1)
-                    ? (static_cast<double> (u) - (voices - 1) / 2.0) * unisonDetuneCents
-                    : 0.0;
-                const double detuneRatio = std::pow (2.0, detuneCents / 1200.0);
+for (int u = 0; u < voices; ++u)
+{
+    // Detune centrato: voci distribuite simmetricamente attorno alla nota base.
+    const double detuneCents = (voices > 1)
+        ? (static_cast<double> (u) - (voices - 1) / 2.0) * unisonDetuneCents
+        : 0.0;
+    const double detuneRatio = std::pow (2.0, detuneCents / 1200.0);
 
-                const double freqU = frequency * detuneRatio;
+    const double freqU = baseFreq * detuneRatio;
                 const double dp1 = (2.0 * juce::MathConstants<double>::pi * freqU) / currentSampleRate;
                 const double dpNorm1 = dp1 / (2.0 * juce::MathConstants<double>::pi);
 
@@ -135,22 +141,27 @@ public:
                 const double dp2 = (2.0 * juce::MathConstants<double>::pi * freqMod) / currentSampleRate;
                 const double dpNorm2 = dp2 / (2.0 * juce::MathConstants<double>::pi);
 
-                const float s1 = oscSampleBandLimited (unisonPhase1[u], osc1Wave, dpNorm1, unisonPhase2[u]) * osc1L;
-                const float s2 = oscSampleBandLimited (unisonPhase2[u], osc2Wave, dpNorm2, unisonPhase1[u]) * osc2L;
-                sum += (s1 + s2) * 0.5f;
+const float s1 = oscSampleBandLimited (unisonPhase1[u], osc1Wave, dpNorm1, unisonPhase2[u], pulseWidth) * osc1L;
+const float s2 = oscSampleBandLimited (unisonPhase2[u], osc2Wave, dpNorm2, unisonPhase1[u], pulseWidth) * osc2L;
+sum += (s1 + s2) * 0.5f;
+sum += static_cast<float> (std::sin (unisonPhase1[u] * 0.5)) * subOscLevel;
 
                 advancePhase (unisonPhase1[u], dp1);
                 advancePhase (unisonPhase2[u], dp2);
             }
 
             float sample = sum / static_cast<float> (voices);
+if (filterDrive > 0.0f)
+    sample = std::tanh (sample * (1.0f + filterDrive * 4.0f)) / (1.0f + filterDrive * 0.5f);
 
             float env = adsr.getNextSample();
             if (lfoToAmp)
                 sample *= juce::jlimit (0.0f, 2.0f, 1.0f + lfo);
 
-            auto cutoff = smoothCutoff.getNextValue();
-            if (lfoToFilter)
+auto cutoff = smoothCutoff.getNextValue();
+if (filterKeyTrack > 0.0f)
+    cutoff = juce::jlimit (20.0f, 18000.0f, cutoff * std::pow (2.0f, (static_cast<float> (currentNote) - 60.0f) / 12.0f * filterKeyTrack));
+if (lfoToFilter)
                 cutoff = juce::jlimit (20.0f, 18000.0f, cutoff * (1.0f + lfo * 0.5f));
             cutoff = juce::jlimit (20.0f, 18000.0f, cutoff + env * smoothFilterEnvAmount.getNextValue());
             filter.setCutoffFrequency (cutoff);
@@ -172,7 +183,7 @@ public:
     }
 
 private:
-    static float oscSampleBandLimited (double phase, int wave, double dpNorm, double modPhase)
+    static float oscSampleBandLimited (double phase, int wave, double dpNorm, double modPhase, float pulseWidth = 0.25f)
     {
         const auto twoPi = 2.0 * juce::MathConstants<double>::pi;
         const double t = phase / twoPi;
@@ -212,15 +223,16 @@ private:
                 return static_cast<float> (value * (8.0 / (juce::MathConstants<double>::pi * juce::MathConstants<double>::pi)));
             }
 
-            case 4: // Pulse 25% (band-limited)
-            {
-                float v = t < 0.25 ? 1.0f : -1.0f;
-                if (t < 0.25 && t + dpNorm >= 0.25)
-                    v -= static_cast<float> (2.0 * blep (t + dpNorm - 0.25));
-                if (t + dpNorm >= 1.0)
-                    v += static_cast<float> (2.0 * blep (t + dpNorm - 1.0));
-                return v;
-            }
+case 4: // Pulse (band-limited, variable width)
+{
+    const float pw = juce::jlimit (0.05f, 0.95f, pulseWidth);
+    float v = t < pw ? 1.0f : -1.0f;
+    if (t < pw && t + dpNorm >= pw)
+        v -= static_cast<float> (2.0 * blep (t + dpNorm - pw));
+    if (t + dpNorm >= 1.0)
+        v += static_cast<float> (2.0 * blep (t + dpNorm - 1.0));
+    return v;
+}
 
             case 5: // FM (phase modulation) modulata dall'altro oscillatore, indice ridotto in alto
             {
@@ -269,8 +281,9 @@ private:
         unisonCount = juce::jlimit (1, 8, static_cast<int> (get ("unisonCount")));
         unisonDetuneCents = get ("unisonDetune");
 
-        smoothOsc1Level.setTargetValue (get ("osc1Level"));
-        smoothOsc2Level.setTargetValue (get ("osc2Level"));
+smoothOsc1Level.setTargetValue (get ("osc1Level"));
+smoothOsc2Level.setTargetValue (get ("osc2Level"));
+subOscLevel = get ("subOscLevel");
 
         juce::ADSR::Parameters a;
         a.attack = get ("attack");
@@ -282,6 +295,8 @@ private:
         smoothCutoff.setTargetValue (get ("cutoff"));
         smoothResonance.setTargetValue (juce::jlimit (0.0f, 1.0f, get ("resonance")));
         smoothFilterEnvAmount.setTargetValue (get ("filterEnv"));
+filterDrive = get ("filterDrive");
+filterKeyTrack = get ("filterKeyTrack");
 
         lfoRate = get ("lfoRate");
         smoothLfoDepth.setTargetValue (get ("lfoDepth"));
@@ -291,6 +306,8 @@ private:
         lfoToAmp = target == 2;
 
         smoothMasterGain.setTargetValue (get ("gain"));
+portamentoTime = get ("portamento");
+pulseWidth = get ("pulseWidth");
     }
 
     juce::AudioProcessorValueTreeState& params;
@@ -305,6 +322,11 @@ private:
 
     int osc1Wave = 0, osc2Wave = 2;
     float osc2DetuneCents = 5.0f;
+float portamentoTime = 0.0f;
+float pulseWidth = 0.25f;
+float subOscLevel = 0.0f;
+float filterDrive = 0.0f;
+float filterKeyTrack = 0.0f;
     float lfoRate = 2.0f;
     int unisonCount = 2;
     float unisonDetuneCents = 7.0f;
@@ -314,6 +336,7 @@ private:
     std::vector<double> unisonPhase2;
 
     juce::SmoothedValue<float> smoothOsc1Level;
+juce::SmoothedValue<double> smoothFreq;
     juce::SmoothedValue<float> smoothOsc2Level;
     juce::SmoothedValue<float> smoothCutoff;
     juce::SmoothedValue<float> smoothResonance;

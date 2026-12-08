@@ -60,21 +60,21 @@ private:
 
     // Waveform selectors and LFO destination selector.
     juce::ComboBox osc1Wave, osc2Wave, lfoTarget;
-    juce::Slider osc1Level, osc2Level, osc2Detune;
+    juce::Slider osc1Level, osc2Level, osc2Detune, pulseWidth, subOscLevel;
     // Unison: voice count and spread in cents.
     juce::Slider unisonCount, unisonDetune;
     // ADSR envelope.
-    juce::Slider attack, decay, sustain, release;
+    juce::Slider attack, decay, sustain, release, portamento;
     // Filter and LFO.
-    juce::Slider cutoff, resonance, filterEnv;
-    juce::Slider lfoRate, lfoDepth, gain;
+    juce::Slider cutoff, resonance, filterEnv, filterDrive, filterKeyTrack;
+    juce::Slider lfoRate, lfoDepth, gain, saturation;
 
     // 3-band EQ
     juce::Slider eqLow, eqMid, eqHigh;
     // Delay
     juce::Slider delayTime, delayFeedback, delayMix;
     // Reverb
-    juce::Slider reverbSize, reverbDamping, reverbMix;
+    juce::Slider reverbSize, reverbDamping, reverbMix, chorusMix, chorusRate, chorusDepth;
 
     // Attachments connecting controls to processor parameters.
     using SliderAtt = juce::AudioProcessorValueTreeState::SliderAttachment;

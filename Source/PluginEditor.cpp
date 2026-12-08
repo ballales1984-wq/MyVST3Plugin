@@ -102,6 +102,8 @@ MyVST3PluginAudioProcessorEditor::MyVST3PluginAudioProcessorEditor (MyVST3Plugin
     setupSlider (osc1Level, "OSC 1 LEVEL", "osc1Level");
     setupSlider (osc2Level, "OSC 2 LEVEL", "osc2Level");
     setupSlider (osc2Detune, "DETUNE", "osc2Detune");
+setupSlider (pulseWidth, "PULSE WIDTH", "pulseWidth");
+setupSlider (subOscLevel, "SUB OSC", "subOscLevel");
 
     // Unison: voice count and spread.
     setupSlider (unisonCount, "UNISON", "unisonCount");
@@ -112,16 +114,20 @@ MyVST3PluginAudioProcessorEditor::MyVST3PluginAudioProcessorEditor (MyVST3Plugin
     setupSlider (decay, "DECAY", "decay");
     setupSlider (sustain, "SUSTAIN", "sustain");
     setupSlider (release, "RELEASE", "release");
+setupSlider (portamento, "GLIDE", "portamento");
 
     // Filter section.
     setupSlider (cutoff, "CUTOFF", "cutoff");
     setupSlider (resonance, "RESONANCE", "resonance");
     setupSlider (filterEnv, "ENV AMOUNT", "filterEnv");
+setupSlider (filterDrive, "DRIVE", "filterDrive");
+setupSlider (filterKeyTrack, "KEY TRACK", "filterKeyTrack");
 
     // LFO and output section.
     setupSlider (lfoRate, "LFO RATE", "lfoRate");
     setupSlider (lfoDepth, "LFO DEPTH", "lfoDepth");
     setupSlider (gain, "OUTPUT GAIN", "gain");
+setupSlider (saturation, "SATURATION", "saturation");
 
     // 3-band EQ
     setupSlider (eqLow, "EQ LOW", "eqLow");
@@ -137,6 +143,10 @@ MyVST3PluginAudioProcessorEditor::MyVST3PluginAudioProcessorEditor (MyVST3Plugin
     setupSlider (reverbSize, "REVERB SIZE", "reverbSize");
     setupSlider (reverbDamping, "DAMPING", "reverbDamping");
     setupSlider (reverbMix, "REVERB MIX", "reverbMix");
+
+setupSlider (chorusMix, "CHORUS MIX", "chorusMix");
+setupSlider (chorusRate, "CHORUS RATE", "chorusRate");
+setupSlider (chorusDepth, "CHORUS DEPTH", "chorusDepth");
 
     // Controls have been created: compute bounds once.
     resized();
@@ -663,7 +673,7 @@ void MyVST3PluginAudioProcessorEditor::resized()
         osc2Wave.setBounds (comboRow.reduced (2.0f).toNearestInt());
 
         auto oscKnobRow = col.removeFromTop (col.getHeight() * 0.5f);
-        placeRow (oscKnobRow, { &osc1Level, &osc2Level, &osc2Detune });
+        placeRow (oscKnobRow, { &osc1Level, &osc2Level, &osc2Detune, &pulseWidth, &subOscLevel });
 
         // Second row: unison and spread.
         placeRow (col, { &unisonCount, &unisonDetune });
@@ -677,12 +687,12 @@ void MyVST3PluginAudioProcessorEditor::resized()
         envSectionLabel.setBounds (envHeader.reduced (4.0f, 0.0f).toNearestInt());
 
         auto envRow = col.removeFromTop (col.getHeight() * 0.5f);
-        placeRow (envRow, { &attack, &decay, &sustain, &release });
+        placeRow (envRow, { &attack, &decay, &sustain, &release, &portamento });
 
         auto filterHeader = col.removeFromTop (22.0f);
         filterSectionLabel.setBounds (filterHeader.reduced (4.0f, 0.0f).toNearestInt());
 
-        placeRow (col, { &cutoff, &resonance, &filterEnv });
+        placeRow (col, { &cutoff, &resonance, &filterEnv, &filterDrive, &filterKeyTrack });
     }
 
     // Column 3: LFO + Output
@@ -698,7 +708,7 @@ void MyVST3PluginAudioProcessorEditor::resized()
         auto lfoRow = col.removeFromTop (col.getHeight() * 0.5f);
         placeRow (lfoRow, { &lfoRate, &lfoDepth });
 
-        placeRow (col, { &gain });
+        placeRow (col, { &gain, &saturation });
     }
 
     // --- Row 2: Effects ---
@@ -725,7 +735,9 @@ void MyVST3PluginAudioProcessorEditor::resized()
         auto col = juce::Rectangle<float> (area.getX() + (colW + gap) * 2.0f, ry, colW, rowH);
         auto header = col.removeFromTop (22.0f);
         reverbSectionLabel.setBounds (header.reduced (4.0f, 0.0f).toNearestInt());
-        placeRow (col, { &reverbSize, &reverbDamping, &reverbMix });
+        auto reverbRow = col.removeFromTop (col.getHeight() * 0.5f);
+placeRow (reverbRow, { &reverbSize, &reverbDamping, &reverbMix });
+placeRow (col, { &chorusMix, &chorusRate, &chorusDepth });
     }
 
     // The keyboard is drawn in paint(); update the rectangle.
