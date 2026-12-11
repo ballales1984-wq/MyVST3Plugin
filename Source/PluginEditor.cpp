@@ -102,32 +102,33 @@ MyVST3PluginAudioProcessorEditor::MyVST3PluginAudioProcessorEditor (MyVST3Plugin
     setupSlider (osc1Level, "OSC 1 LEVEL", "osc1Level");
     setupSlider (osc2Level, "OSC 2 LEVEL", "osc2Level");
     setupSlider (osc2Detune, "DETUNE", "osc2Detune");
-setupSlider (pulseWidth, "PULSE WIDTH", "pulseWidth");
-setupSlider (subOscLevel, "SUB OSC", "subOscLevel");
+    setupSlider (pulseWidth, "PULSE WIDTH", "pulseWidth");
+    setupSlider (subOscLevel, "SUB OSC", "subOscLevel");
 
     // Unison: voice count and spread.
     setupSlider (unisonCount, "UNISON", "unisonCount");
     setupSlider (unisonDetune, "SPREAD", "unisonDetune");
+setupSlider (unisonPan, "STEREO", "unisonPan");
 
     // ADSR envelope section.
     setupSlider (attack, "ATTACK", "attack");
     setupSlider (decay, "DECAY", "decay");
     setupSlider (sustain, "SUSTAIN", "sustain");
     setupSlider (release, "RELEASE", "release");
-setupSlider (portamento, "GLIDE", "portamento");
+    setupSlider (portamento, "GLIDE", "portamento");
 
     // Filter section.
     setupSlider (cutoff, "CUTOFF", "cutoff");
     setupSlider (resonance, "RESONANCE", "resonance");
     setupSlider (filterEnv, "ENV AMOUNT", "filterEnv");
-setupSlider (filterDrive, "DRIVE", "filterDrive");
-setupSlider (filterKeyTrack, "KEY TRACK", "filterKeyTrack");
+    setupSlider (filterDrive, "DRIVE", "filterDrive");
+    setupSlider (filterKeyTrack, "KEY TRACK", "filterKeyTrack");
 
     // LFO and output section.
     setupSlider (lfoRate, "LFO RATE", "lfoRate");
     setupSlider (lfoDepth, "LFO DEPTH", "lfoDepth");
     setupSlider (gain, "OUTPUT GAIN", "gain");
-setupSlider (saturation, "SATURATION", "saturation");
+    setupSlider (saturation, "SATURATION", "saturation");
 
     // 3-band EQ
     setupSlider (eqLow, "EQ LOW", "eqLow");
@@ -144,9 +145,9 @@ setupSlider (saturation, "SATURATION", "saturation");
     setupSlider (reverbDamping, "DAMPING", "reverbDamping");
     setupSlider (reverbMix, "REVERB MIX", "reverbMix");
 
-setupSlider (chorusMix, "CHORUS MIX", "chorusMix");
-setupSlider (chorusRate, "CHORUS RATE", "chorusRate");
-setupSlider (chorusDepth, "CHORUS DEPTH", "chorusDepth");
+    setupSlider (chorusMix, "CHORUS MIX", "chorusMix");
+    setupSlider (chorusRate, "CHORUS RATE", "chorusRate");
+    setupSlider (chorusDepth, "CHORUS DEPTH", "chorusDepth");
 
     // Controls have been created: compute bounds once.
     resized();
@@ -676,7 +677,7 @@ void MyVST3PluginAudioProcessorEditor::resized()
         placeRow (oscKnobRow, { &osc1Level, &osc2Level, &osc2Detune, &pulseWidth, &subOscLevel });
 
         // Second row: unison and spread.
-        placeRow (col, { &unisonCount, &unisonDetune });
+        placeRow (col, { &unisonCount, &unisonDetune, &unisonPan });
     }
 
     // Column 2: Envelope + Filter
@@ -820,9 +821,9 @@ void MyVST3PluginAudioProcessorEditor::loadPreset (int number)
     if (! tree.isValid())
         return;
 
-    // I preset sono salvati come <PRESET><STATE><PARAMETERS>: replaceState
-    // vuole il nodo PARAMETERS (i figli PARAM hanno l'attributo id).
-    // Con un livello in piu' non viene aggiornato nessun parametro.
+    // Presets are saved as <PRESET><STATE><PARAMETERS>: replaceState
+    // wants the PARAMETERS node (PARAM children have the id attribute).
+    // With an extra level no parameter gets updated.
     if (tree.hasType ("STATE"))
         if (auto params = tree.getChildWithName ("PARAMETERS"); params.isValid())
             tree = params;
@@ -953,7 +954,7 @@ void MyVST3PluginAudioProcessorEditor::deletePreset()
     juce::AlertWindow::showOkCancelBox (juce::AlertWindow::QuestionIcon,
                                        "Delete preset",
                                        "Delete preset \"" + name + "\"?",
-                                       "Elimina",
+                                       "Delete",
                                        "Cancel",
                                        this,
                                        new DeleteCallback (*this, number));

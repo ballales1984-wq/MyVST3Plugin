@@ -3,7 +3,7 @@
 #include "SynthVoice.h"
 
 //==============================================================================
-// Costruttore: uscite stereo e 16 voci di sintesi polifoniche.
+// Constructor: stereo outputs and 16 polyphonic synthesis voices.
 MyVST3PluginAudioProcessor::MyVST3PluginAudioProcessor()
     : AudioProcessor (BusesProperties()
                           .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
@@ -16,7 +16,7 @@ MyVST3PluginAudioProcessor::MyVST3PluginAudioProcessor()
 
 MyVST3PluginAudioProcessor::~MyVST3PluginAudioProcessor() = default;
 
-// Definizione dei parametri esposti all'host.
+// Definition of parameters exposed to the host.
 juce::AudioProcessorValueTreeState::ParameterLayout MyVST3PluginAudioProcessor::createParameterLayout()
 {
     std::vector<std::unique_ptr<juce::RangedAudioParameter>> p;
@@ -29,59 +29,60 @@ juce::AudioProcessorValueTreeState::ParameterLayout MyVST3PluginAudioProcessor::
     // Destinations modulatable by the LFO.
     juce::StringArray lfoTargets { "Pitch", "Filter", "Amp" };
 
-    // --- Oscillatori ---
+    // --- Oscillators ---
     p.push_back (std::make_unique<APC> (id ("osc1Wave"), "Osc1 Wave", waves, 0));
     p.push_back (std::make_unique<APC> (id ("osc2Wave"), "Osc2 Wave", waves, 2));
     p.push_back (std::make_unique<APF> (id ("osc1Level"), "Osc1 Level", juce::NormalisableRange<float> (0.0f, 1.0f), 0.8f));
-p.push_back (std::make_unique<APF> (id ("subOscLevel"), "Sub Osc Level", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
+    p.push_back (std::make_unique<APF> (id ("subOscLevel"), "Sub Osc Level", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
     p.push_back (std::make_unique<APF> (id ("osc2Level"), "Osc2 Level", juce::NormalisableRange<float> (0.0f, 1.0f), 0.6f));
     p.push_back (std::make_unique<APF> (id ("osc2Detune"), "Osc2 Detune (cents)", juce::NormalisableRange<float> (-50.0f, 50.0f), 5.0f));
-p.push_back (std::make_unique<APF> (id ("pulseWidth"), "Pulse Width", juce::NormalisableRange<float> (0.05f, 0.95f), 0.25f));
+    p.push_back (std::make_unique<APF> (id ("pulseWidth"), "Pulse Width", juce::NormalisableRange<float> (0.05f, 0.95f), 0.25f));
 
-    // --- Unisono ---
+    // --- Unison ---
     p.push_back (std::make_unique<juce::AudioParameterInt> (id ("unisonCount"), "Unison Voices", 1, 8, 2));
     p.push_back (std::make_unique<APF> (id ("unisonDetune"), "Unison Detune (cents)", juce::NormalisableRange<float> (0.0f, 50.0f), 7.0f));
+p.push_back (std::make_unique<APF> (id ("unisonPan"), "Unison Stereo Width", juce::NormalisableRange<float> (0.0f, 1.0f), 0.7f));
 
-    // --- Inviluppo ADSR (tempi in secondi, sustain in frazione lineare) ---
+    // --- ADSR envelope (times in seconds, sustain in linear fraction) ---
     p.push_back (std::make_unique<APF> (id ("attack"), "Attack", juce::NormalisableRange<float> (0.001f, 2.0f, 0.0f, 0.35f), 0.01f));
     p.push_back (std::make_unique<APF> (id ("decay"), "Decay", juce::NormalisableRange<float> (0.001f, 2.0f, 0.0f, 0.35f), 0.2f));
     p.push_back (std::make_unique<APF> (id ("sustain"), "Sustain", juce::NormalisableRange<float> (0.0f, 1.0f), 0.7f));
     p.push_back (std::make_unique<APF> (id ("release"), "Release", juce::NormalisableRange<float> (0.001f, 4.0f, 0.0f, 0.35f), 0.3f));
-p.push_back (std::make_unique<APF> (id ("portamento"), "Portamento", juce::NormalisableRange<float> (0.0f, 2.0f, 0.0f, 0.35f), 0.0f));
+    p.push_back (std::make_unique<APF> (id ("portamento"), "Portamento", juce::NormalisableRange<float> (0.0f, 2.0f, 0.0f, 0.35f), 0.0f));
 
-    // --- Filtro lowpass: cutoff in Hz, risonanza e quantita di inviluppo ---
+    // --- Lowpass filter: cutoff in Hz, resonance, and envelope amount ---
     p.push_back (std::make_unique<APF> (id ("cutoff"), "Filter Cutoff", juce::NormalisableRange<float> (20.0f, 18000.0f, 0.0f, 0.3f), 8000.0f));
     p.push_back (std::make_unique<APF> (id ("resonance"), "Filter Resonance", juce::NormalisableRange<float> (0.0f, 1.0f), 0.2f));
     p.push_back (std::make_unique<APF> (id ("filterEnv"), "Filter Env Amount", juce::NormalisableRange<float> (0.0f, 8000.0f, 0.0f, 0.35f), 0.0f));
-p.push_back (std::make_unique<APF> (id ("filterDrive"), "Filter Drive", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
-p.push_back (std::make_unique<APF> (id ("filterKeyTrack"), "Filter Key Track", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
+    p.push_back (std::make_unique<APF> (id ("filterDrive"), "Filter Drive", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
+    p.push_back (std::make_unique<APF> (id ("filterKeyTrack"), "Filter Key Track", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
 
     // --- LFO ---
     p.push_back (std::make_unique<APF> (id ("lfoRate"), "LFO Rate", juce::NormalisableRange<float> (0.1f, 20.0f, 0.0f, 0.35f), 2.0f));
     p.push_back (std::make_unique<APF> (id ("lfoDepth"), "LFO Depth", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
     p.push_back (std::make_unique<APC> (id ("lfoTarget"), "LFO Target", lfoTargets, 1));
 
-    // --- Uscita ---
+    // --- Output ---
     p.push_back (std::make_unique<APF> (id ("gain"), "Master Gain", juce::NormalisableRange<float> (0.0f, 1.0f), 0.7f));
-p.push_back (std::make_unique<APF> (id ("saturation"), "Saturation", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
+    p.push_back (std::make_unique<APF> (id ("saturation"), "Saturation", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
 
-    // --- EQ 3 bande (dB, -12..+12) ---
+    // --- 3-band EQ (dB, -12..+12) ---
     p.push_back (std::make_unique<APF> (id ("eqLow"), "EQ Low", juce::NormalisableRange<float> (-12.0f, 12.0f), 0.0f));
     p.push_back (std::make_unique<APF> (id ("eqMid"), "EQ Mid", juce::NormalisableRange<float> (-12.0f, 12.0f), 0.0f));
     p.push_back (std::make_unique<APF> (id ("eqHigh"), "EQ High", juce::NormalisableRange<float> (-12.0f, 12.0f), 0.0f));
 
-    // --- Delay stereo ---
+    // --- Stereo delay ---
     p.push_back (std::make_unique<APF> (id ("delayTime"), "Delay Time (s)", juce::NormalisableRange<float> (0.01f, 1.0f, 0.0f, 0.35f), 0.25f));
     p.push_back (std::make_unique<APF> (id ("delayFeedback"), "Delay Feedback", juce::NormalisableRange<float> (0.0f, 0.9f), 0.3f));
     p.push_back (std::make_unique<APF> (id ("delayMix"), "Delay Mix", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
 
-    // --- Riverbero ---
+    // --- Reverb ---
     p.push_back (std::make_unique<APF> (id ("reverbSize"), "Reverb Size", juce::NormalisableRange<float> (0.0f, 1.0f), 0.5f));
     p.push_back (std::make_unique<APF> (id ("reverbDamping"), "Reverb Damping", juce::NormalisableRange<float> (0.0f, 1.0f), 0.5f));
     p.push_back (std::make_unique<APF> (id ("reverbMix"), "Reverb Mix", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
-p.push_back (std::make_unique<APF> (id ("chorusMix"), "Chorus Mix", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
-p.push_back (std::make_unique<APF> (id ("chorusRate"), "Chorus Rate", juce::NormalisableRange<float> (0.1f, 8.0f), 1.0f));
-p.push_back (std::make_unique<APF> (id ("chorusDepth"), "Chorus Depth", juce::NormalisableRange<float> (0.0f, 1.0f), 0.5f));
+    p.push_back (std::make_unique<APF> (id ("chorusMix"), "Chorus Mix", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
+    p.push_back (std::make_unique<APF> (id ("chorusRate"), "Chorus Rate", juce::NormalisableRange<float> (0.1f, 8.0f), 1.0f));
+    p.push_back (std::make_unique<APF> (id ("chorusDepth"), "Chorus Depth", juce::NormalisableRange<float> (0.0f, 1.0f), 0.5f));
 
     return { p.begin(), p.end() };
 }
@@ -93,7 +94,7 @@ void MyVST3PluginAudioProcessor::prepareToPlay (double sampleRate, int samplesPe
     polyGain.reset (sampleRate, 0.02f);
     polyGain.setTargetValue (1.0f);
 
-    // Limiter: attacco 0.5 ms, rilascio 80 ms.
+    // Limiter: attack 0.5 ms, release 80 ms.
     limiterAttackCoeff  = static_cast<float> (std::exp (-1.0 / (0.0005 * sampleRate)));
     limiterReleaseCoeff = static_cast<float> (std::exp (-1.0 / (0.0800 * sampleRate)));
     limiterEnvelope = 0.0f;
@@ -122,7 +123,7 @@ bool MyVST3PluginAudioProcessor::isBusesLayoutSupported (const BusesLayout& layo
 }
 
 // =============================================================================
-// EQ 3 bande - implementazione
+// 3-band EQ - implementation
 // =============================================================================
 void MyVST3PluginAudioProcessor::EqBand::prepare (double sampleRate)
 {
@@ -218,7 +219,7 @@ void MyVST3PluginAudioProcessor::EqBand::setHighShelf (double sampleRate, float 
 }
 
 // =============================================================================
-// Preparazione effetti
+// Effects preparation
 // =============================================================================
 void MyVST3PluginAudioProcessor::prepareEffects (double sampleRate, int samplesPerBlock)
 {
@@ -236,14 +237,14 @@ void MyVST3PluginAudioProcessor::prepareEffects (double sampleRate, int samplesP
     maxDelaySamples = static_cast<int>(sampleRate * 1.0); // 1s max
     delayL.setMaximumDelayInSamples (maxDelaySamples);
     delayR.setMaximumDelayInSamples (maxDelaySamples);
-delayL.prepare (spec);
-delayR.prepare (spec);
+    delayL.prepare (spec);
+    delayR.prepare (spec);
 
-// Chorus
-chorusL.setMaximumDelayInSamples (static_cast<int> (sampleRate * 0.05));
-chorusR.setMaximumDelayInSamples (static_cast<int> (sampleRate * 0.05));
-chorusL.prepare (spec);
-chorusR.prepare (spec);
+    // Chorus
+    chorusL.setMaximumDelayInSamples (static_cast<int> (sampleRate * 0.05));
+    chorusR.setMaximumDelayInSamples (static_cast<int> (sampleRate * 0.05));
+    chorusL.prepare (spec);
+    chorusR.prepare (spec);
 
     // Reverb
     reverb.setSampleRate (sampleRate);
@@ -262,30 +263,29 @@ chorusR.prepare (spec);
 }
 
 // =============================================================================
-// Processing effetti
+// Effects processing
 // =============================================================================
 void MyVST3PluginAudioProcessor::processEffects (juce::AudioBuffer<float>& buffer)
 {
     const int numSamples = buffer.getNumSamples();
     const int numChannels = buffer.getNumChannels();
 
-    // Leggi parametri
+    // Read parameters
     auto getParam = [this] (const char* id) { return parameters.getRawParameterValue (id)->load(); };
 
-    // --- EQ 3 bande (guadagni smorzati a blocco, anti-zipper) ---
+    // --- 3-band EQ (block-smoothed gains, anti-zipper) ---
     constexpr float kEqSmooth = 0.15f;
     eqLowSmoothDb  += (getParam ("eqLow")  - eqLowSmoothDb)  * kEqSmooth;
     eqMidSmoothDb  += (getParam ("eqMid")  - eqMidSmoothDb)  * kEqSmooth;
     eqHighSmoothDb += (getParam ("eqHigh") - eqHighSmoothDb) * kEqSmooth;
 
-    // I coefficienti sono ricalcolati (con allocazione) solo se il guadagno
     // Coefficients are recomputed (with allocation) only if the smoothed gain
     // changes: no allocation at steady state.
     eqLow.setLowShelf  (currentSampleRate, 200.0f,  eqLowSmoothDb);
     eqMid.setPeak      (currentSampleRate, 1000.0f, eqMidSmoothDb, 1.0f);
     eqHigh.setHighShelf(currentSampleRate, 4000.0f, eqHighSmoothDb);
 
-    // Applica EQ (sempre, anche a guadagno 0 per linearita di fase)
+    // Apply EQ (always, even at 0 gain for phase linearity)
     {
         juce::dsp::AudioBlock<float> block (buffer);
         juce::dsp::ProcessContextReplacing<float> context (block);
@@ -294,8 +294,8 @@ void MyVST3PluginAudioProcessor::processEffects (juce::AudioBuffer<float>& buffe
         eqHigh.filter.process (context);
     }
 
-    // --- Delay stereo (delay-time a blocco, mix/feedback per-campione) ---
-    const float targetDelayTime = getParam ("delayTime"); // secondi
+    // --- Stereo delay (delay-time per block, mix/feedback per sample) ---
+    const float targetDelayTime = getParam ("delayTime"); // seconds
     delayTimeSmooth += (targetDelayTime - delayTimeSmooth) * 0.1f;
     delayTimeSamples = delayTimeSmooth * static_cast<float> (currentSampleRate);
     delayFeedback = getParam ("delayFeedback");
@@ -319,7 +319,7 @@ void MyVST3PluginAudioProcessor::processEffects (juce::AudioBuffer<float>& buffe
             const float fb  = delayFeedbackSmooth.getNextValue();
             const float mix = delayMixSmooth.getNextValue();
 
-            // Cross-feedback per stereo width
+            // Cross-feedback for stereo width
             delayL.pushSample (0, dryL + wetL * fb * 0.5f + wetR * fb * 0.5f);
             delayR.pushSample (1, dryR + wetR * fb * 0.5f + wetL * fb * 0.5f);
 
@@ -329,7 +329,7 @@ void MyVST3PluginAudioProcessor::processEffects (juce::AudioBuffer<float>& buffe
         }
     }
 
-    // --- Riverbero (parametri smorzati a blocco) ---
+    // --- Reverb (block-smoothed parameters) ---
     reverbMixSmooth  += (getParam ("reverbMix")     - reverbMixSmooth)  * 0.1f;
     reverbSizeSmooth += (getParam ("reverbSize")    - reverbSizeSmooth) * 0.1f;
     reverbDampSmooth += (getParam ("reverbDamping") - reverbDampSmooth) * 0.1f;
@@ -353,56 +353,56 @@ void MyVST3PluginAudioProcessor::processEffects (juce::AudioBuffer<float>& buffe
         }
     }
 
-// Chorus: delay modulato.
-{
-    const float mix = getParam ("chorusMix");
-    if (mix > 0.001f)
+    // Chorus: modulated delay.
     {
-        const float rate = getParam ("chorusRate");
-        const float depth = getParam ("chorusDepth");
-        const float baseDelay = 0.015f * static_cast<float> (currentSampleRate);
-        const float modAmount = depth * 0.01f * static_cast<float> (currentSampleRate);
-        for (int i = 0; i < numSamples; ++i)
+        const float mix = getParam ("chorusMix");
+        if (mix > 0.001f)
         {
-            chorusPhase += (2.0f * juce::MathConstants<float>::pi * rate) / static_cast<float> (currentSampleRate);
-            if (chorusPhase >= 2.0f * juce::MathConstants<float>::pi) chorusPhase -= 2.0f * juce::MathConstants<float>::pi;
-            const float lfo = std::sin (chorusPhase);
-            const float delaySamples = baseDelay + lfo * modAmount;
-            chorusL.setDelay (delaySamples);
-            chorusR.setDelay (delaySamples);
-            for (int ch = 0; ch < numChannels; ++ch)
+            const float rate = getParam ("chorusRate");
+            const float depth = getParam ("chorusDepth");
+            const float baseDelay = 0.015f * static_cast<float> (currentSampleRate);
+            const float modAmount = depth * 0.01f * static_cast<float> (currentSampleRate);
+            for (int i = 0; i < numSamples; ++i)
             {
-                auto* d = buffer.getWritePointer (ch);
-                auto& dl = (ch == 0) ? chorusL : chorusR;
-                const float wet = dl.popSample (ch);
-                dl.pushSample (ch, d[i]);
-                d[i] = d[i] * (1.0f - mix) + wet * mix;
+                chorusPhase += (2.0f * juce::MathConstants<float>::pi * rate) / static_cast<float> (currentSampleRate);
+                if (chorusPhase >= 2.0f * juce::MathConstants<float>::pi) chorusPhase -= 2.0f * juce::MathConstants<float>::pi;
+                const float lfo = std::sin (chorusPhase);
+                const float delaySamples = baseDelay + lfo * modAmount;
+                chorusL.setDelay (delaySamples);
+                chorusR.setDelay (delaySamples);
+                for (int ch = 0; ch < numChannels; ++ch)
+                {
+                    auto* d = buffer.getWritePointer (ch);
+                    auto& dl = (ch == 0) ? chorusL : chorusR;
+                    const float wet = dl.popSample (ch);
+                    dl.pushSample (ch, d[i]);
+                    d[i] = d[i] * (1.0f - mix) + wet * mix;
+                }
             }
         }
     }
-}
 
-// Saturazione master: drive morbido pre-limiter.
-{
-    const float sat = getParam ("saturation");
-    if (sat > 0.001f)
+    // Master saturation: soft drive pre-limiter.
     {
-        const float drive = 1.0f + sat * 4.0f;
-        for (int ch = 0; ch < numChannels; ++ch)
+        const float sat = getParam ("saturation");
+        if (sat > 0.001f)
         {
-            auto* d = buffer.getWritePointer (ch);
-            for (int i = 0; i < numSamples; ++i)
-                d[i] = std::tanh (d[i] * drive) / drive;
+            const float drive = 1.0f + sat * 4.0f;
+            for (int ch = 0; ch < numChannels; ++ch)
+            {
+                auto* d = buffer.getWritePointer (ch);
+                for (int i = 0; i < numSamples; ++i)
+                    d[i] = std::tanh (d[i] * drive) / drive;
+            }
         }
     }
-}
 
-// Limiter sempre attivo: ultima barriera contro il clipping.
-processLimiter (buffer);
+    // Limiter always active: last barrier against clipping.
+    processLimiter (buffer);
 }
 
 // =============================================================================
-// Limiter di uscita
+// Output limiter
 // =============================================================================
 void MyVST3PluginAudioProcessor::processLimiter (juce::AudioBuffer<float>& buffer)
 {
@@ -420,11 +420,11 @@ void MyVST3PluginAudioProcessor::processLimiter (juce::AudioBuffer<float>& buffe
         const float peak = std::max (std::abs (outL[i]),
                                      outR != nullptr ? std::abs (outR[i]) : 0.0f);
 
-        // Inviluppo di picco: attacco rapido, rilascio lento.
+        // Peak envelope: fast attack, slow release.
         const float envCoeff = peak > limiterEnvelope ? limiterAttackCoeff : limiterReleaseCoeff;
         limiterEnvelope = envCoeff * limiterEnvelope + (1.0f - envCoeff) * peak;
 
-        // Guadagno di riduzione (mai > 1), smorzato per evitare distorsione.
+        // Reduction gain (never > 1), smoothed to avoid distortion.
         const float targetGain = limiterEnvelope > limiterThreshold
                                      ? limiterThreshold / limiterEnvelope
                                      : 1.0f;
@@ -446,7 +446,7 @@ void MyVST3PluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
     juce::ScopedNoDenormals noDenormals;
     buffer.clear();
 
-    // Aggiorna lo stato della tastiera virtuale, poi fa suonare il synth.
+    // Update virtual keyboard state, then render the synth.
     keyboardState.processNextMidiBuffer (midiMessages, 0, buffer.getNumSamples(), true);
     synth.renderNextBlock (buffer, midiMessages, 0, buffer.getNumSamples());
 
@@ -468,7 +468,7 @@ void MyVST3PluginAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer,
             buffer.getWritePointer (ch)[i] *= g;
     }
 
-    // Applica la catena di effetti
+    // Apply effects chain
     processEffects (buffer);
 }
 

@@ -10,7 +10,7 @@ Sintetizzatore VST3/Standalone basato su JUCE per Windows (e macOS via CI).
 - Detune Oscillatore 2 (±50 centesimi)
 - PWM: larghezza d'impulso variabile per l'onda Pulse (0.05-0.95)
 - Sub-oscillatore sine un'ottava sotto con livello dedicato
-- Unisono: 1-8 voci con detune (0-50 centesimi) e spread di fase
+- Unisono: 1-8 voci con detune (0-50 centesimi), spread di fase e controllo stereo width (pan per voce)
 - Inviluppo ADSR (attack/decay/sustain/release)
 - Portamento/glides (0-2 s) con smoothing della frequenza
 - Filtro low-pass `juce::dsp::StateVariableTPTFilter` con cutoff, risonanza, quantità di inviluppo, drive di saturazione pre-filtro e key tracking
@@ -78,6 +78,7 @@ Due manuali di un'ottava ciascuno, disposti come un pianoforte (tasti bianchi e 
 | | Sub Osc Level | 0.0 - 1.0 | 0.0 |
 | Unisono | Unison Voices | 1 - 8 | 2 |
 | | Unison Detune (cents) | 0 - 50 | 7 |
+| | Unison Stereo Width | 0.0 - 1.0 | 0.7 |
 | ADSR | Attack (s) | 0.001 - 2.0 | 0.01 |
 | | Decay (s) | 0.001 - 2.0 | 0.2 |
 | | Sustain | 0.0 - 1.0 | 0.7 |

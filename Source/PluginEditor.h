@@ -62,7 +62,7 @@ private:
     juce::ComboBox osc1Wave, osc2Wave, lfoTarget;
     juce::Slider osc1Level, osc2Level, osc2Detune, pulseWidth, subOscLevel;
     // Unison: voice count and spread in cents.
-    juce::Slider unisonCount, unisonDetune;
+    juce::Slider unisonCount, unisonDetune, unisonPan;
     // ADSR envelope.
     juce::Slider attack, decay, sustain, release, portamento;
     // Filter and LFO.

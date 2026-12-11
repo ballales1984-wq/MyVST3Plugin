@@ -3,9 +3,9 @@
 #include <JuceHeader.h>
 
 /**
- * Processore audio del plugin: possiede il sintetizzatore, il ValueTreeState
- * dei parametri esposti all'host e la tastiera MIDI usata dall'editor.
- * Include una catena di effetti: EQ 3 bande, Delay stereo, Riverbero.
+ * Plugin audio processor: owns the synthesizer, the ValueTreeState
+ * of parameters exposed to the host, and the MIDI keyboard state used by the editor.
+ * Includes an effects chain: 3-band EQ, stereo Delay, Reverb.
  */
 class MyVST3PluginAudioProcessor : public juce::AudioProcessor
 {
@@ -15,13 +15,13 @@ public:
     ~MyVST3PluginAudioProcessor() override;
 
     //==============================================================================
-    /** Chiamato dall'host prima della riproduzione: inoltra sample rate e
-     *  dimensione del blocco al synth e alle singole voci. */
+    /** Called by the host before playback: forwards sample rate and
+     *  block size to the synth and individual voices. */
     void prepareToPlay (double sampleRate, int samplesPerBlock) override;
     void releaseResources() override;
-    /** Il plugin accetta solo layout mono o stereo in uscita. */
+    /** The plugin only accepts mono or stereo output layouts. */
     bool isBusesLayoutSupported (const BusesLayout& layouts) const override;
-    /** Callback di rendering: elabora il buffer audio con i messaggi MIDI. */
+    /** Render callback: processes the audio buffer with MIDI messages. */
     void processBlock (juce::AudioBuffer<float>&, juce::MidiBuffer&) override;
 
     //==============================================================================
@@ -33,11 +33,11 @@ public:
     bool acceptsMidi() const override;
     bool producesMidi() const override;
     bool isMidiEffect() const override;
-    /** Coda di riverbero virtuale: lascia spazio al rilascio dell'ADSR. */
+    /** Virtual reverb tail: leaves room for ADSR release. */
     double getTailLengthSeconds() const override;
 
     //==============================================================================
-    // Programmi non usati: il plugin espone un solo preset.
+    // Programs not used: the plugin exposes a single preset.
     int getNumPrograms() override;
     int getCurrentProgram() override;
     void setCurrentProgram (int index) override;
@@ -50,25 +50,25 @@ public:
     void setStateInformation (const void* data, int sizeInBytes) override;
 
     //==============================================================================
-    /** Stato dei parametri (usato anche dall'editor per i binding). */
+    /** Parameter state (also used by the editor for bindings). */
     juce::AudioProcessorValueTreeState parameters;
-    /** Tastiera MIDI virtuale condivisa con l'editor. */
+    /** Virtual MIDI keyboard shared with the editor. */
     juce::MidiKeyboardState keyboardState;
 
 private:
-    /** Definisce id, nome, range e valore di default di ogni parametro. */
+    /** Defines id, name, range, and default value for each parameter. */
     juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     juce::Synthesiser synth;
 
-    // --- Catena effetti ---
+    // --- Effects chain ---
     void prepareEffects (double sampleRate, int samplesPerBlock);
     void processEffects (juce::AudioBuffer<float>& buffer);
 
-    /** EQ 3 bande: low shelf, mid peak, high shelf. */
+    /** 3-band EQ: low shelf, mid peak, high shelf. */
     struct EqBand
     {
         juce::dsp::IIR::Filter<float> filter;
-        // Guardia: ricalcola i coefficienti solo se guadagno o SR cambiano.
+        // Guard: recalculates coefficients only if gain or sample rate changes.
         float appliedGainDb = 1.0e9f;
         double appliedFs = 0.0;
 
@@ -80,41 +80,41 @@ private:
 
     EqBand eqLow, eqMid, eqHigh;
 
-    // Smoothing dei parametri FX (anti-zipper): one-pole a blocco per EQ/Reverb,
-    // SmoothedValue per-campione per il mix/feedback del delay.
+    // Smoothing of FX parameters (anti-zipper): one-pole per block for EQ/Reverb,
+    // SmoothedValue per-sample for delay mix/feedback.
     float eqLowSmoothDb = 0.0f, eqMidSmoothDb = 0.0f, eqHighSmoothDb = 0.0f;
     float reverbMixSmooth = 0.0f, reverbSizeSmooth = 0.5f, reverbDampSmooth = 0.5f;
     float delayTimeSmooth = 0.0f;
     juce::SmoothedValue<float> delayMixSmooth, delayFeedbackSmooth;
 
-    /** Delay stereo con feedback e cross-feedback per width. */
+    /** Stereo delay with feedback and cross-feedback for width. */
     juce::dsp::DelayLine<float> delayL, delayR;
     float delayFeedback = 0.3f;
     float delayMix = 0.0f;
     float delayTimeSamples = 0.0f;
-    int maxDelaySamples = 96000; // ~2s a 48kHz
+    int maxDelaySamples = 96000; // ~2s at 48kHz
 
-/** Riverbero Schroeder (JUCE Reverb). */
-juce::Reverb reverb;
-float reverbMix = 0.0f;
+    /** Schroeder reverb (JUCE Reverb). */
+    juce::Reverb reverb;
+    float reverbMix = 0.0f;
 
-/** Chorus: delay modulato. */
-juce::dsp::DelayLine<float> chorusL, chorusR;
-float chorusPhase = 0.0f;
+    /** Chorus: modulated delay. */
+    juce::dsp::DelayLine<float> chorusL, chorusR;
+    float chorusPhase = 0.0f;
 
     double currentSampleRate = 44100.0;
 
-    // Compensazione di guadagno in funzione del numero di voci attive.
+    // Gain compensation based on number of active voices.
     juce::SmoothedValue<float> polyGain;
 
-    // --- Limiter di uscita: controllo di picco senza latenza (nessun lookahead) ---
-    /** Riduce il guadagno quando il picco supera la soglia; attacco 0.5 ms, rilascio 80 ms. */
+    // --- Output limiter: peak control without latency (no lookahead) ---
+    /** Reduces gain when peak exceeds threshold; attack 0.5 ms, release 80 ms. */
     void processLimiter (juce::AudioBuffer<float>& buffer);
     float limiterEnvelope = 0.0f;
     float limiterGain = 1.0f;
     float limiterAttackCoeff = 0.0f;
     float limiterReleaseCoeff = 0.0f;
-    /** Soglia di picco (~ -0.45 dBFS): lascia un piccolo margine anti-clipping. */
+    /** Peak threshold (~ -0.45 dBFS): leaves a small anti-clipping margin. */
     static constexpr float limiterThreshold = 0.95f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MyVST3PluginAudioProcessor)

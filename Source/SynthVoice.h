@@ -82,10 +82,13 @@ smoothFreq.reset (sampleRate, 0.001);
         smoothLfoDepth.reset (sampleRate, tail);
         smoothFilterEnvAmount.reset (sampleRate, tail);
 
-        juce::dsp::ProcessSpec spec { sampleRate, static_cast<juce::uint32> (512), static_cast<juce::uint32> (1) };
-        filter.prepare (spec);
-        filter.setType (juce::dsp::StateVariableTPTFilterType::lowpass);
-        filter.reset();
+juce::dsp::ProcessSpec spec { sampleRate, static_cast<juce::uint32> (512), static_cast<juce::uint32> (1) };
+filter.prepare (spec);
+filter.setType (juce::dsp::StateVariableTPTFilterType::lowpass);
+filter.reset();
+filterR.prepare (spec);
+filterR.setType (juce::dsp::StateVariableTPTFilterType::lowpass);
+filterR.reset();
 
         // Capacita' massima di fasi unisono: evita allocazioni in startNote.
         unisonPhase1.assign (8, 0.0);
@@ -120,7 +123,7 @@ smoothFreq.reset (sampleRate, 0.001);
             if (lfoPhase >= 2.0 * juce::MathConstants<double>::pi)
                 lfoPhase -= 2.0 * juce::MathConstants<double>::pi;
 
-float sum = 0.0f;
+float sumL = 0.0f, sumR = 0.0f;
 const double baseFreq = smoothFreq.getNextValue();
 const float osc1L = smoothOsc1Level.getNextValue();
             const float osc2L = smoothOsc2Level.getNextValue();
@@ -143,20 +146,43 @@ for (int u = 0; u < voices; ++u)
 
 const float s1 = oscSampleBandLimited (unisonPhase1[u], osc1Wave, dpNorm1, unisonPhase2[u], pulseWidth) * osc1L;
 const float s2 = oscSampleBandLimited (unisonPhase2[u], osc2Wave, dpNorm2, unisonPhase1[u], pulseWidth) * osc2L;
-sum += (s1 + s2) * 0.5f;
-sum += static_cast<float> (std::sin (unisonPhase1[u] * 0.5)) * subOscLevel;
+const float voiceSample = (s1 + s2) * 0.5f + static_cast<float> (std::sin (unisonPhase1[u] * 0.5)) * subOscLevel;
+float gL = 0.7071f, gR = 0.7071f;
+if (voices > 1 && unisonPanAmt > 0.001f)
+{
+    const float pan = (static_cast<float> (u) / static_cast<float> (voices - 1) * 2.0f - 1.0f) * unisonPanAmt;
+    const float angle = (pan + 1.0f) * juce::MathConstants<float>::pi * 0.25f;
+    gL = std::cos (angle);
+    gR = std::sin (angle);
+}
+else if (unisonPanAmt <= 0.001f)
+{
+    gL = gR = 0.7071f;
+}
+sumL += voiceSample * gL;
+sumR += voiceSample * gR;
 
                 advancePhase (unisonPhase1[u], dp1);
                 advancePhase (unisonPhase2[u], dp2);
             }
 
-            float sample = sum / static_cast<float> (voices);
+            float sampleL = sumL / static_cast<float> (voices);
+float sampleR = sumR / static_cast<float> (voices);
 if (filterDrive > 0.0f)
-    sample = std::tanh (sample * (1.0f + filterDrive * 4.0f)) / (1.0f + filterDrive * 0.5f);
+{
+    const float driveGain = 1.0f + filterDrive * 4.0f;
+    const float driveNorm = 1.0f + filterDrive * 0.5f;
+    sampleL = std::tanh (sampleL * driveGain) / driveNorm;
+    sampleR = std::tanh (sampleR * driveGain) / driveNorm;
+}
 
             float env = adsr.getNextSample();
             if (lfoToAmp)
-                sample *= juce::jlimit (0.0f, 2.0f, 1.0f + lfo);
+            {
+                const float ampMod = juce::jlimit (0.0f, 2.0f, 1.0f + lfo);
+                sampleL *= ampMod;
+                sampleR *= ampMod;
+            }
 
 auto cutoff = smoothCutoff.getNextValue();
 if (filterKeyTrack > 0.0f)
@@ -165,14 +191,20 @@ if (lfoToFilter)
                 cutoff = juce::jlimit (20.0f, 18000.0f, cutoff * (1.0f + lfo * 0.5f));
             cutoff = juce::jlimit (20.0f, 18000.0f, cutoff + env * smoothFilterEnvAmount.getNextValue());
             filter.setCutoffFrequency (cutoff);
-            filter.setResonance (smoothResonance.getNextValue());
+            filterR.setCutoffFrequency (cutoff);
+            const float res = smoothResonance.getNextValue();
+            filter.setResonance (res);
+            filterR.setResonance (res);
 
-            auto filtered = filter.processSample (0, sample);
-            const float out = filtered * env * level * smoothMasterGain.getNextValue();
+            const float filteredL = filter.processSample (0, sampleL);
+            const float filteredR = filterR.processSample (0, sampleR);
+            const float master = env * level * smoothMasterGain.getNextValue();
+            const float outLsample = filteredL * master;
+            const float outRsample = filteredR * master;
 
-            outL[i] += out;
+            outL[i] += outLsample;
             if (outR != nullptr)
-                outR[i] += out;
+                outR[i] += outRsample;
 
             if (! adsr.isActive())
             {
@@ -278,8 +310,9 @@ case 4: // Pulse (band-limited, variable width)
         osc1Wave = static_cast<int> (get ("osc1Wave"));
         osc2Wave = static_cast<int> (get ("osc2Wave"));
         osc2DetuneCents = get ("osc2Detune");
-        unisonCount = juce::jlimit (1, 8, static_cast<int> (get ("unisonCount")));
-        unisonDetuneCents = get ("unisonDetune");
+unisonCount = juce::jlimit (1, 8, static_cast<int> (get ("unisonCount")));
+unisonDetuneCents = get ("unisonDetune");
+unisonPanAmt = get ("unisonPan");
 
 smoothOsc1Level.setTargetValue (get ("osc1Level"));
 smoothOsc2Level.setTargetValue (get ("osc2Level"));
@@ -313,6 +346,7 @@ pulseWidth = get ("pulseWidth");
     juce::AudioProcessorValueTreeState& params;
     juce::ADSR adsr;
     juce::dsp::StateVariableTPTFilter<float> filter;
+juce::dsp::StateVariableTPTFilter<float> filterR;
 
     double currentSampleRate = 44100.0;
     double frequency = 440.0;
@@ -325,6 +359,7 @@ pulseWidth = get ("pulseWidth");
 float portamentoTime = 0.0f;
 float pulseWidth = 0.25f;
 float subOscLevel = 0.0f;
+float unisonPanAmt = 0.7f;
 float filterDrive = 0.0f;
 float filterKeyTrack = 0.0f;
     float lfoRate = 2.0f;
