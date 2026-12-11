@@ -14,7 +14,7 @@ JUCE-based VST3/Standalone synthesizer for Windows (and macOS via CI).
 - ADSR envelope (attack/decay/sustain/release)
 - Portamento/glide (0-2 s) with frequency smoothing
 - Low-pass filter `juce::dsp::StateVariableTPTFilter` with cutoff, resonance, envelope amount, pre-filter saturation drive, and key tracking
-- LFO: rate, depth, and selectable target (Pitch / Filter / Amp)
+- Two independent LFOs: rate, depth, and selectable target (Pitch / Filter / Amp) each
 - Master gain with polyphonic compensation `1/sqrt(n)` to avoid saturation on chords
 - MIDI input + virtual keyboard (`juce::MidiKeyboardState`)
 - State save/restore via `juce::AudioProcessorValueTreeState` (APVTS)
@@ -92,6 +92,9 @@ Two one-octave manuals, laid out like a piano (white and black keys):
 | LFO | LFO Rate (Hz) | 0.1 - 20.0 | 2.0 |
 | | LFO Depth | 0.0 - 1.0 | 0.0 |
 | | LFO Target | Pitch/Filter/Amp | Filter |
+| | LFO2 Rate (Hz) | 0.1 - 20.0 | 5.0 |
+| | LFO2 Depth | 0.0 - 1.0 | 0.0 |
+| | LFO2 Target | Pitch/Filter/Amp | Filter |
 | Output | Master Gain | 0.0 - 1.0 | 0.7 |
 | | Saturation | 0.0 - 1.0 | 0.0 |
 | EQ | EQ Low (dB) | -12 - +12 | 0 |
