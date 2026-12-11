@@ -1,36 +1,36 @@
-# MyVST3Plugin - Sintetizzatore Dual Oscillatore (VST3)
+# MyVST3Plugin - Dual Oscillator Synthesizer (VST3)
 
-Sintetizzatore VST3/Standalone basato su JUCE per Windows (e macOS via CI).
+JUCE-based VST3/Standalone synthesizer for Windows (and macOS via CI).
 
-## Funzionalità attuali
+## Current Features
 
-- Sintesi polifonica a 16 voci tramite `juce::Synthesiser`
-- Due oscillatori con 7 forme d'onda: Sine, Square, Saw, Triangle, Pulse, FM, Organ
-- PolyBLEP anti-aliasing su saw/square (integrazione a gradini limitati di banda)
-- Detune Oscillatore 2 (±50 centesimi)
-- PWM: larghezza d'impulso variabile per l'onda Pulse (0.05-0.95)
-- Sub-oscillatore sine un'ottava sotto con livello dedicato
-- Unisono: 1-8 voci con detune (0-50 centesimi), spread di fase e controllo stereo width (pan per voce)
-- Inviluppo ADSR (attack/decay/sustain/release)
-- Portamento/glides (0-2 s) con smoothing della frequenza
-- Filtro low-pass `juce::dsp::StateVariableTPTFilter` con cutoff, risonanza, quantità di inviluppo, drive di saturazione pre-filtro e key tracking
-- LFO: rate, depth e target selezionabile (Pitch / Filter / Amp)
-- Master gain con compensazione polifonica `1/sqrt(n)` per evitare saturazione sugli accordi
-- Input MIDI + tastiera virtuale (`juce::MidiKeyboardState`)
-- Salvataggio/ripristino stato via `juce::AudioProcessorValueTreeState` (APVTS)
-- Bus di output stereo, `isBusesLayoutSupported` mono/stereo
-- Nessuna allocazione né lock in `processBlock` (fasi unisono pre-allocate)
+- 16-voice polyphonic synthesis via `juce::Synthesiser`
+- Two oscillators with 7 waveforms: Sine, Square, Saw, Triangle, Pulse, FM, Organ
+- PolyBLEP anti-aliasing on saw/square (band-limited step integration)
+- Oscillator 2 Detune (±50 cents)
+- PWM: variable pulse width for Pulse wave (0.05-0.95)
+- Sub-oscillator sine one octave below with dedicated level
+- Unison: 1-8 voices with detune (0-50 cents), phase spread, and stereo width control (pan per voice)
+- ADSR envelope (attack/decay/sustain/release)
+- Portamento/glide (0-2 s) with frequency smoothing
+- Low-pass filter `juce::dsp::StateVariableTPTFilter` with cutoff, resonance, envelope amount, pre-filter saturation drive, and key tracking
+- LFO: rate, depth, and selectable target (Pitch / Filter / Amp)
+- Master gain with polyphonic compensation `1/sqrt(n)` to avoid saturation on chords
+- MIDI input + virtual keyboard (`juce::MidiKeyboardState`)
+- State save/restore via `juce::AudioProcessorValueTreeState` (APVTS)
+- Stereo output bus, `isBusesLayoutSupported` mono/stereo
+- No allocations or locks in `processBlock` (pre-allocated unison phases)
 
-## Catena effetti
+## Effects Chain
 
-- EQ 3 bande: low-shelf 200 Hz, peak 1 kHz, high-shelf 4 kHz (±12 dB), guadagni smorzati a blocco
-- Delay stereo con feedback, cross-feedback per larghezza stereo e mix, tempo 0.01-1 s
-- Riverbero Schroeder (`juce::Reverb`): size, damping, mix
-- Chorus stereo: delay modulato da LFO (mix, rate, depth)
-- Saturazione master soft-clipping (tanh) prima del limiter
-- Limiter di picco in uscita (soglia ~0.95, attacco 0.5 ms, rilascio 80 ms, latenza zero)
+- 3-band EQ: low-shelf 200 Hz, peak 1 kHz, high-shelf 4 kHz (±12 dB), block-smoothed gains
+- Stereo delay with feedback, cross-feedback for stereo width and mix, time 0.01-1 s
+- Schroeder reverb (`juce::Reverb`): size, damping, mix
+- Stereo chorus: LFO-modulated delay (mix, rate, depth)
+- Master soft-clipping saturation (tanh) before limiter
+- Output peak limiter (threshold ~0.95, attack 0.5 ms, release 80 ms, zero latency)
 
-Smoothing anti-zipper: `juce::SmoothedValue` (50 ms) per i parametri audio-rate, one-pulse a blocco per EQ/riverbero.
+Anti-zipper smoothing: `juce::SmoothedValue` (50 ms) for audio-rate parameters, one-pole per block for EQ/reverb.
 
 ## Build (Windows, MSVC)
 
@@ -38,45 +38,45 @@ Smoothing anti-zipper: `juce::SmoothedValue` (50 ms) per i parametri audio-rate,
 .\scripts\quick_build.bat
 ```
 
-## Install (Reaper, utente locale)
+## Install (Reaper, local user)
 
 ```powershell
 .\scripts\install_vst3_local.ps1
 ```
 
-## Test standalone rapido
+## Quick Standalone Test
 
 ```bat
 .\scripts\test_plugin.bat
 ```
 
-## Mappatura tastiera PC
+## PC Keyboard Mapping
 
-Due manuali di un'ottava ciascuno, disposti come un pianoforte (tasti bianchi e neri):
+Two one-octave manuals, laid out like a piano (white and black keys):
 
-| Manuale inferiore (C4-B4) | C | C# | D | D# | E | F | F# | G | G# | A | A# | B |
+| Lower Manual (C4-B4) | C | C# | D | D# | E | F | F# | G | G# | A | A# | B |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| tasto | Z | S | X | D | C | V | G | B | H | N | J | M |
+| Key | Z | S | X | D | C | V | G | B | H | N | J | M |
 
-| Manuale superiore (C5-B5) | C | C# | D | D# | E | F | F# | G | G# | A | A# | B |
+| Upper Manual (C5-B5) | C | C# | D | D# | E | F | F# | G | G# | A | A# | B |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| tasto | Q | 2 | W | 3 | E | R | 5 | T | 6 | Y | 7 | U |
+| Key | Q | 2 | W | 3 | E | R | 5 | T | 6 | Y | 7 | U |
 
-- `-` / `+` spostano l'ottava giù / su (base C4, range C2..C6); funzionano sia la tastiera principale che il tastierino numerico. L'ottava corrente è mostrata sopra la tastiera.
-- L'editor deve avere il focus della tastiera; le note suonate si illuminano sulla tastiera disegnata.
+- `-` / `+` shift octave down / up (base C4, range C2..C6); works with both main keyboard and numpad. Current octave is shown above the keyboard.
+- Editor must have keyboard focus; played notes light up on the drawn keyboard.
 
-## Parametri esposti all'host
+## Parameters Exposed to Host
 
-| Gruppo | Parametro | Range | Default |
+| Group | Parameter | Range | Default |
 |---|---|---|---|
-| Oscillatori | Osc1 Wave | Sine/Square/Saw/Triangle/Pulse/FM/Organ | Sine |
+| Oscillators | Osc1 Wave | Sine/Square/Saw/Triangle/Pulse/FM/Organ | Sine |
 | | Osc2 Wave | Sine/Square/Saw/Triangle/Pulse/FM/Organ | Saw |
 | | Osc1 Level | 0.0 - 1.0 | 0.8 |
 | | Osc2 Level | 0.0 - 1.0 | 0.6 |
 | | Osc2 Detune (cents) | -50 - +50 | 5 |
 | | Pulse Width | 0.05 - 0.95 | 0.25 |
 | | Sub Osc Level | 0.0 - 1.0 | 0.0 |
-| Unisono | Unison Voices | 1 - 8 | 2 |
+| Unison | Unison Voices | 1 - 8 | 2 |
 | | Unison Detune (cents) | 0 - 50 | 7 |
 | | Unison Stereo Width | 0.0 - 1.0 | 0.7 |
 | ADSR | Attack (s) | 0.001 - 2.0 | 0.01 |
@@ -84,7 +84,7 @@ Due manuali di un'ottava ciascuno, disposti come un pianoforte (tasti bianchi e 
 | | Sustain | 0.0 - 1.0 | 0.7 |
 | | Release (s) | 0.001 - 4.0 | 0.3 |
 | | Portamento (s) | 0.0 - 2.0 | 0.0 |
-| Filtro | Filter Cutoff (Hz) | 20 - 18000 | 8000 |
+| Filter | Filter Cutoff (Hz) | 20 - 18000 | 8000 |
 | | Filter Resonance | 0.0 - 1.0 | 0.2 |
 | | Filter Env Amount | 0 - 8000 Hz | 0 |
 | | Filter Drive | 0.0 - 1.0 | 0.0 |
@@ -92,7 +92,7 @@ Due manuali di un'ottava ciascuno, disposti come un pianoforte (tasti bianchi e 
 | LFO | LFO Rate (Hz) | 0.1 - 20.0 | 2.0 |
 | | LFO Depth | 0.0 - 1.0 | 0.0 |
 | | LFO Target | Pitch/Filter/Amp | Filter |
-| Uscita | Master Gain | 0.0 - 1.0 | 0.7 |
+| Output | Master Gain | 0.0 - 1.0 | 0.7 |
 | | Saturation | 0.0 - 1.0 | 0.0 |
 | EQ | EQ Low (dB) | -12 - +12 | 0 |
 | | EQ Mid (dB) | -12 - +12 | 0 |
@@ -109,4 +109,4 @@ Due manuali di un'ottava ciascuno, disposti come un pianoforte (tasti bianchi e 
 
 ## CI
 
-GitHub Actions compila in Release su Windows (`windows-latest`, MSVC/NMake) e macOS (`macOS-latest`, Unix Makefiles) a ogni push/PR su `master`, caricando l'artefatto VST3.
+GitHub Actions builds in Release on Windows (`windows-latest`, MSVC/NMake) and macOS (`macOS-latest`, Unix Makefiles) on every push/PR to `master`, uploading the VST3 artifact.

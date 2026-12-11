@@ -97,6 +97,7 @@ MyVST3PluginAudioProcessorEditor::MyVST3PluginAudioProcessorEditor (MyVST3Plugin
     setupCombo (osc1Wave, waves, "osc1Wave");
     setupCombo (osc2Wave, waves, "osc2Wave");
     setupCombo (lfoTarget, targets, "lfoTarget");
+setupCombo (lfo2Target, targets, "lfo2Target");
 
     // Oscillator section.
     setupSlider (osc1Level, "OSC 1 LEVEL", "osc1Level");
@@ -127,6 +128,8 @@ setupSlider (unisonPan, "STEREO", "unisonPan");
     // LFO and output section.
     setupSlider (lfoRate, "LFO RATE", "lfoRate");
     setupSlider (lfoDepth, "LFO DEPTH", "lfoDepth");
+setupSlider (lfo2Rate, "LFO2 RATE", "lfo2Rate");
+setupSlider (lfo2Depth, "LFO2 DEPTH", "lfo2Depth");
     setupSlider (gain, "OUTPUT GAIN", "gain");
     setupSlider (saturation, "SATURATION", "saturation");
 
@@ -703,11 +706,15 @@ void MyVST3PluginAudioProcessorEditor::resized()
         auto lfoHeader = col.removeFromTop (22.0f);
         lfoSectionLabel.setBounds (lfoHeader.reduced (4.0f, 0.0f).toNearestInt());
 
-        auto comboRow = col.removeFromTop (24.0f);
-        lfoTarget.setBounds (comboRow.reduced (4.0f).toNearestInt());
+auto comboRow = col.removeFromTop (24.0f);
+{
+    auto left = comboRow.removeFromLeft (comboRow.getWidth() * 0.5f);
+    lfoTarget.setBounds (left.reduced (4.0f).toNearestInt());
+    lfo2Target.setBounds (comboRow.reduced (4.0f).toNearestInt());
+}
 
-        auto lfoRow = col.removeFromTop (col.getHeight() * 0.5f);
-        placeRow (lfoRow, { &lfoRate, &lfoDepth });
+auto lfoRow = col.removeFromTop (col.getHeight() * 0.5f);
+placeRow (lfoRow, { &lfoRate, &lfoDepth, &lfo2Rate, &lfo2Depth });
 
         placeRow (col, { &gain, &saturation });
     }

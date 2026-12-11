@@ -59,7 +59,7 @@ private:
     juce::Label osc2WaveLabel;
 
     // Waveform selectors and LFO destination selector.
-    juce::ComboBox osc1Wave, osc2Wave, lfoTarget;
+    juce::ComboBox osc1Wave, osc2Wave, lfoTarget, lfo2Target;
     juce::Slider osc1Level, osc2Level, osc2Detune, pulseWidth, subOscLevel;
     // Unison: voice count and spread in cents.
     juce::Slider unisonCount, unisonDetune, unisonPan;
@@ -67,7 +67,7 @@ private:
     juce::Slider attack, decay, sustain, release, portamento;
     // Filter and LFO.
     juce::Slider cutoff, resonance, filterEnv, filterDrive, filterKeyTrack;
-    juce::Slider lfoRate, lfoDepth, gain, saturation;
+    juce::Slider lfoRate, lfoDepth, gain, saturation, lfo2Rate, lfo2Depth;
 
     // 3-band EQ
     juce::Slider eqLow, eqMid, eqHigh;

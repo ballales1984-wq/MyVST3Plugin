@@ -61,6 +61,9 @@ p.push_back (std::make_unique<APF> (id ("unisonPan"), "Unison Stereo Width", juc
     p.push_back (std::make_unique<APF> (id ("lfoRate"), "LFO Rate", juce::NormalisableRange<float> (0.1f, 20.0f, 0.0f, 0.35f), 2.0f));
     p.push_back (std::make_unique<APF> (id ("lfoDepth"), "LFO Depth", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
     p.push_back (std::make_unique<APC> (id ("lfoTarget"), "LFO Target", lfoTargets, 1));
+p.push_back (std::make_unique<APF> (id ("lfo2Rate"), "LFO2 Rate", juce::NormalisableRange<float> (0.1f, 20.0f, 0.0f, 0.35f), 5.0f));
+p.push_back (std::make_unique<APF> (id ("lfo2Depth"), "LFO2 Depth", juce::NormalisableRange<float> (0.0f, 1.0f), 0.0f));
+p.push_back (std::make_unique<APC> (id ("lfo2Target"), "LFO2 Target", lfoTargets, 1));
 
     // --- Output ---
     p.push_back (std::make_unique<APF> (id ("gain"), "Master Gain", juce::NormalisableRange<float> (0.0f, 1.0f), 0.7f));

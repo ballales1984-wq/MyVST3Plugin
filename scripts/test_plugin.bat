@@ -10,18 +10,18 @@ if errorlevel 1 (
 )
 where cl >nul 2>nul
 if errorlevel 1 (
-  echo ERRORE: compilatore MSVC (cl.exe) non trovato.
-  echo Apri "x64 Native Tools Command Prompt for VS" e riprova.
+  echo ERROR: MSVC compiler (cl.exe) not found.
+  echo Open "x64 Native Tools Command Prompt for VS" and try again.
   exit /b 1
 )
 
 cl.exe /nologo /EHsc /std:c++17 main.cpp winmm.lib /Fe:MyVST3Plugin_test.exe
 if errorlevel 1 (
-  echo ERRORE: compilazione fallita.
+  echo ERROR: compilation failed.
   exit /b 1
 )
 
 echo.
-echo Avvio test...
+echo Starting test...
 MyVST3Plugin_test.exe
 endlocal
